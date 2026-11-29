@@ -24,3 +24,23 @@ func TestAStageWithoutVerdictIsShown(t *testing.T) {
 		t.Errorf("listed as broken: %v", f)
 	}
 }
+
+// An open item written with "title" for "t", and without a reason, does not break the page: it is shown.
+func TestAnOpenItemWithItsOwnKeysIsShown(t *testing.T) {
+	e := isolate(t)
+	src := filepath.Join(e.feats, "odd", "feature.json")
+	writeFile(t, src, encodeJSON(map[string]any{"title": "Odd items", "projects": []any{"www"},
+		"stages":   []any{map[string]any{"n": 1, "title": "One", "verdict": "In progress", "plan": []any{"a"}, "facts": []any{}}},
+		"blockers": []any{map[string]any{"title": "Make the project", "todo": "make it", "proj": "www", "stage": 1, "who": "you"}}}))
+	d, err := load(src)
+	if err != nil {
+		t.Fatalf("an open item with \"title\" fails the page: %v", err)
+	}
+	b := d["blockers"].([]any)[0].(map[string]any)
+	eq(t, b["t"], any("Make the project"), "its text")
+	eq(t, b["sev"], any("mid"), "sev")
+	eq(t, b["why"], any(""), "why")
+	if _, err := panelHTML(src, "/", true); err != nil {
+		t.Fatalf("the page: %v", err)
+	}
+}

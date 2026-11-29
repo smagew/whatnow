@@ -308,7 +308,32 @@ func prepare(d map[string]any, overrides map[string]any) (err error) {
 	// blockers must point at real stages and have a reason and an action
 	for _, x := range d["blockers"].([]any) {
 		b := x.(map[string]any)
-		for _, k := range []string{"t", "why", "todo", "proj", "stage", "sev"} {
+		// An item a session wrote with a key of its own ("title" for "t"), or without its reason, is still shown:
+		// one such item used to put "Could not read" over the whole page of the work. What cannot be guessed
+		// (the stage, the project) still fails.
+		if t, _ := b["t"].(string); strings.TrimSpace(t) == "" {
+			for _, k := range []string{"title", "text", "name", "todo", "why"} {
+				if v, _ := b[k].(string); strings.TrimSpace(v) != "" {
+					b["t"] = v
+					break
+				}
+			}
+		}
+		for _, k := range []string{"why", "todo"} {
+			if _, ok := b[k].(string); !ok {
+				b[k] = ""
+			}
+		}
+		if _, ok := b["sev"]; !ok {
+			b["sev"] = "mid"
+		}
+		if one, ok := b["proj"].(string); ok { // one project, written as a word and not as a list
+			b["proj"] = []any{one}
+		}
+		if _, ok := b["proj"].([]any); b["proj"] != nil && !ok {
+			fail(`blocker "%v": "proj" must be a list of projects`, b["t"])
+		}
+		for _, k := range []string{"t", "proj", "stage"} {
 			if _, ok := b[k]; !ok {
 				fail(`blocker "%v": missing "%s"`, b["t"], k)
 			}
