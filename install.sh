@@ -5,6 +5,37 @@
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.claude/skills/whatnow"
+SIGN_NAME="whatnow local signing"
+
+# ./install.sh --sign-setup (macOS, once): makes a certificate for signing code, of your own, in your login
+# keychain. ./install.sh --app then signs every build of the app with it. Nothing leaves this computer; to undo,
+# delete "whatnow local signing" in Keychain Access.
+if [ "$1" = "--sign-setup" ]; then
+  if [ "$(uname)" != "Darwin" ]; then echo "--sign-setup is for macOS" >&2; exit 0; fi
+  if security find-certificate -c "$SIGN_NAME" >/dev/null 2>&1; then
+    echo "\"$SIGN_NAME\" is in the keychain already. Now: ./install.sh --app"; exit 0
+  fi
+  T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+  cat > "$T/c.cnf" <<EOF
+[req]
+distinguished_name = dn
+x509_extensions = ext
+prompt = no
+[dn]
+CN = $SIGN_NAME
+[ext]
+basicConstraints = critical,CA:false
+keyUsage = critical,digitalSignature
+extendedKeyUsage = critical,codeSigning
+EOF
+  PW="$(/usr/bin/openssl rand -hex 12)"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -config "$T/c.cnf" -keyout "$T/k.pem" -out "$T/c.pem" >/dev/null 2>&1
+  /usr/bin/openssl pkcs12 -export -inkey "$T/k.pem" -in "$T/c.pem" -name "$SIGN_NAME" -out "$T/c.p12" -passout "pass:$PW" >/dev/null 2>&1
+  security import "$T/c.p12" -k "$HOME/Library/Keychains/login.keychain-db" -P "$PW" -T /usr/bin/codesign >/dev/null
+  echo "Made \"$SIGN_NAME\" in your login keychain. Now: ./install.sh --app"
+  echo "(The first signing may ask to let codesign use the key: choose Always Allow.)"
+  exit 0
+fi
 mkdir -p "$DEST/examples"
 find "$HERE/skill" -maxdepth 1 -type f -exec cp {} "$DEST"/ \;
 rm -f "$DEST"/*.py; rm -rf "$DEST/__pycache__"   # the earlier Python version
@@ -61,6 +92,16 @@ if [ "$1" = "--app" ]; then
   pkill -f 'whatnow.*\.app/Contents/MacOS/whatnow' 2>/dev/null && sleep 1 || true
   rm -rf "$APP"
   cp -R "$HERE/app/build/bin/whatnow.app" "$APP"
+  # Signed with the same identity every time (./install.sh --sign-setup makes one), macOS takes each new build for
+  # the same app and keeps what it was allowed (the Documents folder, notifications, screen recording). Without
+  # one the build is signed "ad hoc": to macOS every build is a new app, and it asks all of it again.
+  SIGN="${WHATNOW_SIGN_ID:-$SIGN_NAME}"
+  if security find-certificate -c "$SIGN" >/dev/null 2>&1; then
+    codesign --force --deep -s "$SIGN" "$APP" >/dev/null 2>&1 && echo "Signed as \"$SIGN\"" \
+      || echo "Could not sign as \"$SIGN\"; the app is installed with an ad hoc signature" >&2
+  else
+    echo "Not signed with an identity of yours: macOS will ask for its permissions again after every update. Once: ./install.sh --sign-setup"
+  fi
   open "$APP"
   echo "App installed and opened: $APP"
 fi

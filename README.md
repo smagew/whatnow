@@ -90,7 +90,13 @@ Ready builds for macOS (one app for Apple Silicon and Intel), Windows and Linux 
 ```sh
 ./install.sh        # copies skill/ into ~/.claude/skills/whatnow and builds ~/.claude/skills/whatnow/whatnow
 ./install.sh --app  # macOS: the same, and the desktop app into /Applications, closed and opened again if it runs
+./install.sh --sign-setup  # macOS, once: a signing certificate of your own, so macOS keeps the app's permissions
 ```
+An app you build is signed "ad hoc": to macOS every build is a new app, and it asks again for the Documents folder,
+notifications and screen recording after each update. `--sign-setup` makes a certificate for signing code in your
+login keychain ("whatnow local signing"; nothing leaves the computer), and `--app` signs every build with it, so what
+you allowed stays allowed. To undo, delete it in Keychain Access. `WHATNOW_SIGN_ID` names another identity to use.
+
 Then ask Claude to start a dashboard for a big piece of work (the `whatnow` skill does this). It writes
 `~/.whatnow/features/<name>/feature.json` and builds the pages. Open them:
 
