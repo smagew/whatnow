@@ -20,8 +20,12 @@ move the window left or right, make it full width, fold it to one line, or set i
 ![The same window switched to the terminal of the session](docs/img/terminal.png)
 
 ### What waits for you, at a glance
-The bar on the left groups works by project and says, in two short lines each, who has to act: *asks for your
-permission*, *new reply*, *background task running*. **What is left** splits the open items into *wait for you*,
+The bar on the left groups works by project and says under a work who has to act, only when there is something to
+say: *asks for your permission*, *new reply*, *working*, *3 for you*. It is made for many works: a project folds (its
+dots still show who asks or works), a project with one work has no heading, **Find** next to *Projects* filters all
+the work by the words you type, and a project with more than three works has a field of its own. When the bar is
+full, the projects where nothing happened for three days fold by themselves, the longest silent first, and an open
+project shows three works and scrolls; what you fold or open by hand stays as you left it. **What is left** splits the open items into *wait for you*,
 *need your look* and *for the agent*, each with *Done*, *Write* and *Not needed*. Alerts come as system
 notifications with a sound; clicking one opens the work.
 
