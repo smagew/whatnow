@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>whatnow: the bar with many works</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* A demo, not the app: the bar on the left with fourteen works, as it is now and in three other ways. The works,
+   projects and states are made up. Everything in the three variants can be clicked; nothing here is live. */
+*{box-sizing:border-box}body{margin:0;background:#eef1ee;color:#17231d;font:14px/1.5 Geologica,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.top{background:#0b1410;color:#dfe9e3;padding:14px 24px;font-size:13.5px}.top h1{margin:0 0 4px;font-size:17px;font-weight:600;color:#fff}.top p{margin:0;max-width:980px;color:#b9cdc2}
+.cols{display:flex;gap:22px;padding:20px 24px 40px;overflow-x:auto;align-items:flex-start}
+.col{flex:none;width:272px}.col h2{margin:0;font-size:15px;font-weight:600}.col .why{font-size:12.5px;color:#4b5a52;margin:2px 0 10px;height:176px;overflow:hidden}
+.col .why ul{margin:4px 0 0;padding-left:16px}.col .why li{margin:1px 0}
+.col .cnt{font-size:12px;color:#586860;margin-top:6px}
+.bar{background:#0f1b16;color:#cfe3d8;border-radius:12px;height:720px;overflow-y:auto;padding:10px 8px 14px;font-size:13px;line-height:1.3;box-shadow:0 8px 24px rgba(15,27,22,.18)}
+button{all:unset;cursor:pointer;box-sizing:border-box}.bar button:focus-visible,.bar input:focus-visible{outline:2px solid #7ab8ff;outline-offset:1px}
+.brand{font-weight:600;color:#fff;padding:4px 8px 10px;font-size:14px}
+.nav{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;color:#dfe9e3}.nav.new{background:#ffffff14;margin-bottom:4px}.nav i{font-style:normal;width:14px;text-align:center;color:#9fb3a8}
+.nav em{margin-left:auto;font-style:normal;font-size:11px;font-weight:600;color:#f3c54a;background:#f3c54a22;border-radius:99px;padding:1px 8px}
+.gh{display:flex;align-items:center;gap:7px;padding:9px 8px 4px;color:#8fa59a;font-size:12px}.gh .fo{width:13px;height:10px;border:1.3px solid currentColor;border-radius:2px;flex:none;opacity:.8}
+.sec{padding:12px 8px 4px;color:#8fa59a;font-size:12px}
+.it{display:block;width:100%;padding:6px 8px 7px;border-radius:8px;position:relative}.it:hover{background:#ffffff0d}.it.on{background:#ffffff1c}
+.it .l1{display:flex;gap:7px;align-items:baseline}.it .nm{color:#e8f1ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}.it.on .nm{color:#fff;font-weight:500}
+.it .ago{color:#8fa59a;font-size:11.5px;flex:none}.it .l2{color:#8fa59a;font-size:11.5px;padding-left:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;align-self:center;border:1.5px solid #6c8177}
+.dot.asks{background:#ff6b5e;border-color:#ff6b5e}.dot.reply{background:#f3c54a;border-color:#f3c54a}.dot.work{background:#35c27f;border-color:#35c27f;animation:pl 1.6s ease-in-out infinite}.dot.idle{border-color:#9fb3a8}.dot.closed{border-color:#4d6157}
+@keyframes pl{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.dot.work{animation:none}}
+/* shared by the variants */
+.wrap2 .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.st{font-size:11px;font-weight:600;flex:none;border-radius:99px;padding:0 7px;line-height:17px}.st.asks{background:#ff6b5e;color:#2a0a07}.st.reply{background:#f3c54a;color:#2b2000}.st.work{color:#35c27f;padding:0}.st.you{color:#f3c54a;padding:0;font-weight:500}
+.pj{font-size:11px;color:#8fa59a;flex:none}.quiet .nm{color:#9fb3a8}.quiet .dot{opacity:.7}
+.more{display:block;width:100%;padding:5px 8px 5px 23px;color:#8fa59a;font-size:12px;border-radius:8px}.more:hover{background:#ffffff0d;color:#dfe9e3}
+.sec b{color:#dfe9e3;font-weight:500}.sec .n{float:right}
+/* B */
+.pg{display:flex;width:100%;align-items:center;gap:7px;padding:7px 8px;border-radius:8px;color:#b9cdc2;font-size:12.5px;margin-top:2px}.pg:hover{background:#ffffff0d}
+.pg .ch{width:9px;color:#8fa59a;font-size:9px;transition:transform .15s}.pg[aria-expanded=true] .ch{transform:rotate(90deg)}.pg .ds{margin-left:auto;display:flex;gap:3px;align-items:center}.pg .ds .dot{width:7px;height:7px}.pg .n{color:#8fa59a;font-size:11.5px;margin-left:6px}
+.kids{padding-left:10px;border-left:1px solid #ffffff14;margin-left:12px}
+.pre{display:block;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#7d9388;padding-left:15px;margin-bottom:1px}
+/* C */
+.find{display:flex;align-items:center;gap:6px;background:#ffffff12;border-radius:8px;padding:0 8px;margin:8px 0 6px}.find input{all:unset;flex:1;min-width:0;padding:6px 0;color:#fff;font-size:13px}.find input::placeholder{color:#8fa59a}.find kbd{font:11px ui-monospace,Menlo,monospace;color:#8fa59a;border:1px solid #ffffff2a;border-radius:4px;padding:0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 0 6px}.chips button{font-size:11.5px;padding:2px 9px;border-radius:99px;background:#ffffff10;color:#b9cdc2}.chips button[aria-pressed=true]{background:#e8f1ec;color:#0f1b16;font-weight:600}.chips button span{opacity:.7;margin-left:3px}
+.tag{font:600 10px/16px ui-monospace,Menlo,monospace;width:34px;text-align:center;border-radius:4px;flex:none;color:#0f1b16;align-self:center;overflow:hidden;white-space:nowrap}
+.dense .it{padding:5px 8px}.none{padding:16px 8px;color:#8fa59a;font-size:12.5px}
+mark{background:#f3c54a55;color:inherit;border-radius:2px}
+</style></head><body>
+<div class="top"><h1>The bar with many works</h1>
+<p>Today's bar next to three other ways to arrange it, on the same fourteen made-up works. In the screenshot the trouble is this: ten project headings for eleven works, names cut after twenty letters, and the same line "waits for your answer" under almost every one, so nothing stands out. In all three variants a work says something under its name only when there is something to say (it asks, it answered, it is working, items for you).</p></div>
+<div class="cols">
+ <div class="col"><h2>Now</h2><div class="why">By project, in the order of the alphabet. Every project has a heading, also when it holds one work. Two lines for every work.</div><div class="bar" id="b0"></div><div class="cnt" id="c0"></div></div>
+ <div class="col"><h2>A · What needs you first</h2><div class="why">No project headings: three groups by what the work wants from you.<ul><li>the quiet ones are folded to three, the rest one click away</li><li>the name takes two lines, the project is a word at the right</li><li>price: a work moves to another group when its state changes (inside a group the order never changes)</li></ul></div><div class="bar wrap2" id="b1"></div><div class="cnt" id="c1"></div></div>
+ <div class="col"><h2>B · Projects that fold</h2><div class="why">Still by project, and nothing ever moves.<ul><li>a project with one work has no heading: its name is a small word over the work</li><li>a project with several folds; folded, its dots still show who asks or works</li><li>works with nothing going on are dimmed</li></ul></div><div class="bar wrap2" id="b2"></div><div class="cnt" id="c2"></div></div>
+ <div class="col"><h2>C · Find and filter</h2><div class="why">One line per work, a coloured tag for the project, and tools on top.<ul><li>type to find a work by name or project (⌘K puts the cursor there)</li><li>For me / Working / Starred leave only those</li><li>the full name is in the hint; order never changes</li></ul></div><div class="bar dense" id="b3"></div><div class="cnt" id="c3"></div></div>
+</div>
+<script>
+// state: asks = waits for a permission, reply = answered and you have not read it, work = working now,
+// idle = its session is open and silent, closed = no open session. you = open items for you.
+var W=[
+ {p:'billing',n:'Second email for invoices and receipts',s:'closed',you:0,ago:'11d'},
+ {p:'billing',n:'Refunds: partial refund of a paid order',s:'work',you:0,ago:'now'},
+ {p:'billing',n:'Tax report export for the accountant',s:'idle',you:2,ago:'2d'},
+ {p:'catalog',n:'Catalog search: review before the listing in the store',s:'reply',you:10,ago:'1h',on:1,star:1},
+ {p:'catalog',n:'Catalog import from supplier price lists',s:'closed',you:0,ago:'11d'},
+ {p:'core',n:'Trend radar: weekly digest of what changed',s:'idle',you:0,ago:'6d'},
+ {p:'mesh',n:'Packet analysis for the long-range radio link',s:'asks',you:3,ago:'5m'},
+ {p:'cameras',n:'Winter variants of the snow map',s:'closed',you:1,ago:'4d'},
+ {p:'os',n:'Messages: tag the origin of every message',s:'idle',you:1,ago:'1d'},
+ {p:'reports',n:'Review tool: estimate of the migration',s:'reply',you:3,ago:'20m'},
+ {p:'tools',n:'Migration of the admin tool to the new runtime',s:'closed',you:6,ago:'1d',star:1},
+ {p:'dashboard',n:'Dashboard: the panel of sessions and the app',s:'work',you:6,ago:'now'},
+ {p:'web',n:'Chat channel in the API and the connection page',s:'idle',you:0,ago:'3d'},
+ {p:'web',n:'Landing page: new pricing table',s:'closed',you:0,ago:'19d'}
+];
+var COL={billing:'#8fd3ff',catalog:'#f3c54a',core:'#c9a7ff',mesh:'#7fe0b2',cameras:'#ffa98f',os:'#b9cdc2',reports:'#ff9ecb',tools:'#d6e685',dashboard:'#7ab8ff',web:'#f0b27a'};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function need(w){return w.s==='asks'||w.s==='reply'}
+function quiet(w){return !need(w)&&w.s!=='work'&&!w.you}
+function by(k){var o={},l=[];W.forEach(function(w){if(!o[w[k]]){o[w[k]]=[];l.push(w[k])}o[w[k]].push(w)});return l.sort().map(function(x){return[x,o[x]]})}
+function st(w){return w.s==='asks'?'<span class="st asks">asks</span>':w.s==='reply'?'<span class="st reply">answered</span>':w.s==='work'?'<span class="st work">working</span>':w.you?'<span class="st you">'+w.you+' for you</span>':''}
+function nav(){return '<div class="brand">whatnow</div><div class="nav new"><i>+</i>New work</div><div class="nav"><i>›</i>Sessions<em>4 wait</em></div><div class="nav"><i>≡</i>Work</div><div class="nav"><i>☆</i>Favorites</div>'}
+function rows(el){document.getElementById('c'+el.id.slice(1)).textContent=el.querySelectorAll('.it').length+' of '+W.length+' works on screen without scrolling the list open'}
+
+// Now
+(function(){var el=document.getElementById('b0'),h=nav()+'<div class="gh" style="padding-top:14px">Projects</div>';
+ by('p').forEach(function(g){h+='<div class="gh"><span class="fo"></span>'+esc(g[0])+'</div>';g[1].forEach(function(w){
+  var l2=(w.s==='closed'?'no open session':w.s==='work'?'working':'waits for your answer')+(w.you?' · '+w.you+' item'+(w.you>1?'s':'')+' for you':'');
+  h+='<button class="it'+(w.on?' on':'')+'"><span class="l1"><span class="dot '+(w.s==='work'?'work':w.s==='closed'?'closed':'idle')+'"></span><span class="nm">'+esc(w.n)+'</span><span class="ago">'+w.ago+'</span></span><span class="l2">'+l2+'</span></button>'})});
+ el.innerHTML=h;rows(el)})();
+
+function row(w,o){o=o||{};return '<button class="it'+(w.on?' on':'')+(quiet(w)?' quiet':'')+'" title="'+esc(w.n)+' · '+esc(w.p)+'">'+(o.pre?'<span class="pre">'+esc(w.p)+'</span>':'')+
+ '<span class="l1"><span class="dot '+w.s+'"></span>'+(o.tag?'<span class="tag" style="background:'+COL[w.p]+'">'+esc(w.p.slice(0,4))+'</span>':'')+'<span class="nm">'+(o.hl?o.hl(w.n):esc(w.n))+'</span>'+(o.pj?'<span class="pj">'+esc(w.p)+'</span>':'')+(o.ago?'<span class="ago">'+w.ago+'</span>':'')+'</span>'+
+ (st(w)&&!o.inline?'<span class="l2">'+st(w)+(w.s!=='work'&&(need(w))&&w.you?' <span class="st you">'+w.you+' for you</span>':'')+'</span>':'')+'</button>'}
+
+// A: by what it wants from you
+var A={all:false};
+function drawA(){var el=document.getElementById('b1'),g=[['Needs you',W.filter(need)],['Working',W.filter(function(w){return w.s==='work'})],['Has items for you',W.filter(function(w){return !need(w)&&w.s!=='work'&&w.you})],['Quiet',W.filter(quiet)]],h=nav();
+ g.forEach(function(x,i){if(!x[1].length)return;var l=x[1].slice().sort(function(a,b){return a.n<b.n?-1:1}),cut=i===3&&!A.all?l.slice(0,3):l;
+  h+='<div class="sec"><b>'+x[0]+'</b><span class="n">'+l.length+'</span></div>'+cut.map(function(w){return row(w,{pj:1})}).join('');
+  if(i===3&&l.length>3)h+='<button class="more" data-a="1">'+(A.all?'Show fewer':'Show '+(l.length-3)+' more')+'</button>'});
+ el.innerHTML=h;rows(el)}
+document.getElementById('b1').addEventListener('click',function(e){if(e.target.closest('[data-a]')){A.all=!A.all;drawA()}});drawA();
+
+// B: projects fold
+var B={open:{catalog:true}};
+function drawB(){var el=document.getElementById('b2'),h=nav()+'<div class="gh" style="padding-top:14px">Projects</div>';
+ by('p').forEach(function(g){var l=g[1];if(l.length===1){h+=row(l[0],{pre:1});return}
+  var op=!!B.open[g[0]],ds=l.filter(function(w){return need(w)||w.s==='work'}).map(function(w){return '<span class="dot '+w.s+'"></span>'}).join('');
+  h+='<button class="pg" data-p="'+esc(g[0])+'" aria-expanded="'+op+'"><span class="ch">▶</span>'+esc(g[0])+'<span class="n">'+l.length+'</span><span class="ds">'+ds+'</span></button>'+(op?'<div class="kids">'+l.map(function(w){return row(w)}).join('')+'</div>':'')});
+ el.innerHTML=h;rows(el)}
+document.getElementById('b2').addEventListener('click',function(e){var b=e.target.closest('[data-p]');if(b){B.open[b.dataset.p]=!B.open[b.dataset.p];drawB()}});drawB();
+
+// C: find and filter
+var C={q:'',f:'all'};
+function drawC(keep){var el=document.getElementById('b3'),q=C.q.trim().toLowerCase(),F={all:function(){return true},me:function(w){return need(w)||w.you},work:function(w){return w.s==='work'},star:function(w){return w.star}};
+ var l=W.filter(F[C.f]).filter(function(w){return !q||(w.n+' '+w.p).toLowerCase().indexOf(q)>=0});
+ function hl(s){var i=q?s.toLowerCase().indexOf(q):-1;return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+q.length))+'</mark>'+esc(s.slice(i+q.length))}
+ var list=l.length?l.map(function(w){return '<button class="it'+(w.on?' on':'')+(quiet(w)?' quiet':'')+'" title="'+esc(w.n)+' · '+esc(w.p)+'"><span class="l1"><span class="dot '+w.s+'"></span><span class="tag" style="background:'+COL[w.p]+'" title="'+esc(w.p)+'">'+esc(w.p.slice(0,4))+'</span><span class="nm">'+hl(w.n)+'</span>'+st(w)+'</span></button>'}).join(''):'<div class="none">Nothing matches. <button data-f="all" style="text-decoration:underline">Show all</button></div>';
+ if(keep){el.querySelector('#cl').innerHTML=list;el.querySelector('.chips').innerHTML=chips();rows(el);return}
+ function chips(){return [['all','All'],['me','For me'],['work','Working'],['star','Starred']].map(function(c){return '<button data-f="'+c[0]+'" aria-pressed="'+(C.f===c[0])+'">'+c[1]+'<span>'+W.filter(F[c[0]]).length+'</span></button>'}).join('')}
+ el.innerHTML=nav()+'<div class="find"><span style="color:#8fa59a">⌕</span><input id="cq" type="text" placeholder="Find a work" aria-label="Find a work" autocomplete="off" spellcheck="false"><kbd>⌘K</kbd></div><div class="chips" role="group" aria-label="Which works to show">'+chips()+'</div><div id="cl">'+list+'</div>';rows(el)}
+drawC();
+document.getElementById('b3').addEventListener('input',function(e){if(e.target.id==='cq'){C.q=e.target.value;drawC(true)}});
+document.getElementById('b3').addEventListener('click',function(e){var b=e.target.closest('[data-f]');if(b){C.f=b.dataset.f;drawC(true)}});
+document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('cq').focus()}});
+</script></body></html>
