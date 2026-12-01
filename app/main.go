@@ -131,6 +131,8 @@ func runWindow() {
 		},
 		Mac: &mac.Options{
 			About: &mac.AboutInfo{Title: "whatnow", Message: "Claude Code sessions and features at a glance"},
+			// a link whatnow://work/<id>, opened anywhere on this computer (the scheme is in wails.json)
+			OnUrlOpen: func(link string) { openWorkLink(link) },
 		},
 	})
 	if err != nil {

@@ -264,6 +264,15 @@ session window says so, with **What to do**:
 
 A background session gets the command typed in; a session open in your own terminal gets the command shown to paste.
 
+**A link to a work.** Every work has a lasting id (a UUID in `~/.whatnow/features/<slug>/id`, made once by the
+dashboard): unlike the slug it does not change and is never given to another work. **Copy link** in the menu of a
+work (the three dots in the bar and in the header) gives `whatnow://work/<id>`. Opened anywhere on this computer (a
+browser, a chat, a note), the link brings the app to the front on that work, starting it when it is closed; a work
+open in a window of its own comes to the front there. The first time, a browser asks whether it may open whatnow.
+The link is of this computer: the works are local, and another computer answers "this work is not on this
+computer". In a browser tab the same work is `http://127.0.0.1:7777/w/<id>`. macOS only for now; the app is told
+about the links by `./install.sh --app`.
+
 **Workspaces.** What a new session starts with, kept to pick in **New work → From a workspace**: its main folder and
 the other folders it reaches, its permission mode, rules it may follow without asking (like `Bash(npm test:*)`), the
 skills to use and a few lines of context, which open its first message. Made in *Edit workspaces…*, or from the

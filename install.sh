@@ -102,6 +102,11 @@ if [ "$1" = "--app" ]; then
   else
     echo "Not signed with an identity of yours: macOS will ask for its permissions again after every update. Once: ./install.sh --sign-setup"
   fi
+  # Links whatnow://work/<id> open the app: macOS is told which copy answers to them (the installed one; the
+  # copy the build left in app/build would claim them too, so it is removed).
+  rm -rf "$HERE/app/build/bin/whatnow.app"
+  LSREG="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+  [ -x "$LSREG" ] && "$LSREG" -f "$APP" >/dev/null 2>&1 || true
   open "$APP"
   echo "App installed and opened: $APP"
 fi

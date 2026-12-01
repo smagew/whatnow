@@ -525,6 +525,9 @@ func panelPage(src, backHref string, live bool) (string, map[string]any, error) 
 	abs, _ := filepath.Abs(src)
 	slug := filepath.Base(filepath.Dir(abs))
 	data["live"], data["slug"], data["ver"] = live, slug, featureVersion(slug)
+	if live {
+		data["link"] = workLink(slug) // whatnow://work/<id>: for "Copy link"
+	}
 	// the change log is kept only for real features, not for a file rendered from somewhere else
 	changes, updated := []any{}, int64(0)
 	if filepath.Base(src) == "feature.json" {

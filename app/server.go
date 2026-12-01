@@ -1088,7 +1088,7 @@ func featuresList() map[string]any {
 			project = fmt.Sprint(l[0])
 		}
 		out = append(out, map[string]any{"id": id, "name": f["name"], "done": f["done"], "waiting": f["waiting"], "fav": fav["f:"+id],
-			"state": best[id], "ask": a.kind, "saidT": a.t, "project": project, "days": f["days"], "detached": det[id]})
+			"state": best[id], "ask": a.kind, "saidT": a.t, "project": project, "days": f["days"], "detached": det[id], "link": workLink(id)})
 	}
 	group := func(f map[string]any) int {
 		switch {
@@ -1212,6 +1212,19 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return "", false
 		}
 		return s, true
+	}
+	if id, ok := strings.CutPrefix(r.URL.Path, "/w/"); ok { // a work by its lasting id (see link.go)
+		id = strings.ToLower(strings.TrimSuffix(id, "/"))
+		if slug := slugOfID(id); slug != "" {
+			// not an HTTP redirect: the app window may be given this address as its page
+			send(w, 200, []byte(`<!doctype html><meta charset="utf-8"><script>location.replace("/f/`+slug+`/")</script>`), "text/html; charset=utf-8")
+			return
+		}
+		if !uuidRe.MatchString(id) {
+			id = "(not an id)"
+		}
+		send(w, 404, []byte(noWorkPage(id)), "text/html; charset=utf-8")
+		return
 	}
 	switch path := r.URL.Path; path {
 	case "/":

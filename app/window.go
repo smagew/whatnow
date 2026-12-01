@@ -180,6 +180,10 @@ func winWatch(ctx context.Context) {
 				front(ctx)
 				runtime.WindowExecJS(ctx, "location.href='/f/"+slug+"/'") // a slug is [a-z0-9-] only
 			}
+			if id, ok := taken(winFile("main.nolink")); ok && uuidRe.MatchString(id) { // a link to a work that is not here
+				front(ctx)
+				runtime.WindowExecJS(ctx, "location.href='/w/"+id+"'")
+			}
 		} else {
 			if _, ok := taken(winFile(soloSlug + ".focus")); ok {
 				front(ctx)

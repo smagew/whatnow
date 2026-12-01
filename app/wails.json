@@ -5,5 +5,6 @@
   "frontend:install": "",
   "frontend:build": "",
   "author": {"name": "smagew"},
-  "info": {"productName": "whatnow", "productVersion": "0.1.0", "comments": "Claude Code sessions and features at a glance"}
+  "info": {"productName": "whatnow", "productVersion": "0.1.0", "comments": "Claude Code sessions and features at a glance",
+           "protocols": [{"scheme": "whatnow", "description": "A link to a work in whatnow", "role": "Viewer"}]}
 }
