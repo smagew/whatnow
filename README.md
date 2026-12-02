@@ -14,7 +14,10 @@ instead of reading long CLI transcripts. It shows progress, not tokens or costs.
 ### The session, next to its plan
 Every work has a page: the stages of the plan, what was really done in each, and what is left. Over it floats the
 window of the session that does the work. **Chat** shows the conversation, Markdown tables included, and the
-messages you typed in the terminal too; **Terminal** is the session itself (`claude attach`), keys and all. You can
+messages you typed in the terminal too. To answer a place in an answer of Claude, select the words and press
+**Reply to this**, or point at a paragraph or a list item and press the arrow: the quote stands over the field with
+a line for your words, several quotes go in one message, and the session gets each with its address (the time of
+the answer, the heading, the number of the item) so that it cannot take it for another place. **Terminal** is the session itself (`claude attach`), keys and all. You can
 move the window left or right, make it full width, fold it to one line, or set its colors and see-through look.
 
 ![The same window switched to the terminal of the session](docs/img/terminal.png)
