@@ -121,10 +121,17 @@ func queuedText(row map[string]any) string {
 }
 
 func realUser(t string) bool {
-	if len([]rune(t)) <= 3 {
+	return len([]rune(t)) > 3 && typed(t)
+}
+
+// typed says whether a user row is something the user wrote, however short ("ok"), and not what Claude Code
+// puts into the conversation itself: a note about a picture that was read, a notice of a background task.
+func typed(t string) bool {
+	if t == "" {
 		return false
 	}
-	for _, p := range []string{"This session is being continued", "Another Claude session", "Base directory for this skill"} {
+	for _, p := range []string{"This session is being continued", "Another Claude session", "Base directory for this skill",
+		"[Image:", "[SYSTEM NOTIFICATION", "[Request interrupted"} {
 		if strings.HasPrefix(t, p) {
 			return false
 		}
@@ -136,6 +143,61 @@ type chatLine struct {
 	who  string
 	text string
 	t    int64
+	// for an answer: what the turn took (see step), and how long it went on
+	steps []step
+	took  int64
+}
+
+// step is one thing Claude did in a turn, for the chat: "read git.go", "ran go test". For a command only the
+// program is kept, never its arguments (they hold paths, texts and secrets): the same rule as in the hook.
+type step struct {
+	T    int64  `json:"t"`
+	Kind string `json:"kind"` // read, look (a picture), edit, run, search, web, agent, tool
+	What string `json:"what"`
+	Path string `json:"path,omitempty"` // of a file that was read, looked at or edited
+}
+
+var picExt = map[string]bool{".png": true, ".jpg": true, ".jpeg": true, ".gif": true, ".webp": true}
+
+// stepsOf are the tool calls of one assistant row.
+func stepsOf(m map[string]any, at int64) []step {
+	var out []step
+	c, _ := m["content"].([]any)
+	for _, x := range c {
+		p, _ := x.(map[string]any)
+		if p == nil || p["type"] != "tool_use" {
+			continue
+		}
+		name, _ := p["name"].(string)
+		in, _ := p["input"].(map[string]any)
+		path := str(in, "file_path")
+		if path == "" {
+			path = str(in, "notebook_path")
+		}
+		s := step{T: at, Kind: "tool", What: name}
+		switch name {
+		case "Read":
+			s.Kind, s.What, s.Path = "read", filepath.Base(path), path
+			if picExt[strings.ToLower(filepath.Ext(path))] {
+				s.Kind = "look"
+			}
+		case "Edit", "Write", "MultiEdit", "NotebookEdit":
+			s.Kind, s.What, s.Path = "edit", filepath.Base(path), path
+		case "Bash":
+			s.Kind, s.What = "run", programOf(str(in, "command"))
+		case "Grep", "Glob":
+			s.Kind, s.What = "search", ""
+		case "WebFetch", "WebSearch":
+			s.Kind, s.What = "web", ""
+		case "Agent", "Task":
+			s.Kind, s.What = "agent", ""
+		}
+		if (s.Kind == "read" || s.Kind == "look" || s.Kind == "edit") && path == "" {
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
 }
 
 type transcript struct {
@@ -146,6 +208,9 @@ type transcript struct {
 	Ctx   int64
 	Model string
 	Chat  []chatLine
+	// The turn that is going on, or the last one: when it began (the user's message) and what was done in it.
+	TurnT int64
+	Turn  []step
 	// Where the session works, from the "environment" snapshots Claude Code writes into the transcript:
 	// the working directory now, the directories added to it (--add-dir, /add-dir), and the other working
 	// directories it was in lately, newest first.
@@ -343,6 +408,8 @@ func transcriptInfo(sid string) *transcript {
 	var at int64
 	var note *chatLine
 	locked := true
+	var turn []step // what Claude did since the user last wrote
+	var turnT int64 // when that was
 	// said adds what the user wrote. Claude Code sometimes writes a message typed during a turn twice, as a queued
 	// one and as a user row: the second copy is left out.
 	said := func(text string) {
@@ -351,7 +418,7 @@ func transcriptInfo(sid string) *transcript {
 				return
 			}
 		}
-		chat = append(chat, chatLine{"u", text, at})
+		chat = append(chat, chatLine{who: "u", text: text, t: at})
 	}
 	for _, line := range lines {
 		row, m := rowOf(line)
@@ -365,6 +432,7 @@ func transcriptInfo(sid string) *transcript {
 					at = s
 				}
 				said(runes(full(q), 2000))
+				turn, turnT = nil, at // a message typed while Claude worked: what follows is done for it
 			}
 			continue
 		}
@@ -387,8 +455,15 @@ func transcriptInfo(sid string) *transcript {
 			at = s // file order is the order of the conversation
 		}
 		if role == "assistant" {
+			if len(turn) < 80 {
+				turn = append(turn, stepsOf(m, at)...)
+			}
 			if t != "" {
-				chat = append(chat, chatLine{"a", full(raw), at})
+				l := chatLine{who: "a", text: full(raw), t: at, steps: append([]step(nil), turn...)}
+				if turnT > 0 {
+					l.took = at - turnT
+				}
+				chat = append(chat, l)
 				locked = false
 			}
 			if types["tool_use"] && len(chat) > 0 && !locked {
@@ -400,6 +475,9 @@ func transcriptInfo(sid string) *transcript {
 			if realUser(t) && !strings.Contains(t, "[whatnow]") {
 				said(runes(full(raw), 2000))
 			}
+			if typed(t) { // also a short "ok", and a message from the dashboard: a new turn begins
+				turn, turnT = nil, at
+			}
 		}
 	}
 	if note != nil && (len(chat) == 0 || note.t >= chat[len(chat)-1].t) {
@@ -409,6 +487,7 @@ func transcriptInfo(sid string) *transcript {
 		chat = chat[len(chat)-80:]
 	}
 	info.First, info.LastU, info.LastA, info.Chat = runes(info.First, 140), runes(info.LastU, 160), runes(info.LastA, 200), chat
+	info.Turn, info.TurnT = turn, turnT
 	tcacheMu.Lock()
 	tcache[sid] = cacheItem{path, mtime, size, info}
 	tcacheMu.Unlock()

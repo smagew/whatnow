@@ -667,8 +667,8 @@ func tellSession(sid string, text string) (int, any) {
 	if text == "" {
 		return 400, map[string]any{"error": "write the message first"}
 	}
-	if len([]rune(text)) > 2000 {
-		return 400, map[string]any{"error": "text is too long (2000 characters max)"}
+	if len([]rune(text)) > 8000 { // a message with quotes of an answer is longer than a typed one
+		return 400, map[string]any{"error": "text is too long (8000 characters max)"}
 	}
 	ag := activeSessions()
 	row := findSession(sid)
@@ -701,9 +701,14 @@ func tellSession(sid string, text string) (int, any) {
 // what was sent from the page ('me', with its delivery state) and what Claude answered ('a').
 func chat(sid string) map[string]any {
 	items := []map[string]any{}
-	if info := transcriptInfo(sid); info != nil {
+	info := transcriptInfo(sid)
+	if info != nil {
 		for _, c := range info.Chat {
-			items = append(items, map[string]any{"who": c.who, "text": c.text, "t": c.t})
+			it := map[string]any{"who": c.who, "text": c.text, "t": c.t}
+			if len(c.steps) > 0 { // what the turn of this answer took
+				it["steps"], it["took"] = c.steps, c.took
+			}
+			items = append(items, it)
 		}
 	}
 	var row *session
@@ -733,7 +738,42 @@ func chat(sid string) map[string]any {
 	if len(items) > 30 {
 		items = items[len(items)-30:]
 	}
-	return map[string]any{"items": items}
+	out := map[string]any{"items": items}
+	// While the session works: one line about what it does now (the hook says it first, the transcript a moment
+	// later), since when, and what it did in this turn so far.
+	if s := findSession(sid); s != nil && (s.State == "work" || s.State == "bg") {
+		live := map[string]any{"state": s.State, "what": s.What, "since": s.T, "steps": []step{}}
+		if info != nil && info.TurnT > 0 {
+			live["since"] = info.TurnT
+			if info.Turn != nil {
+				live["steps"] = info.Turn
+			}
+		}
+		out["live"] = live
+	}
+	return out
+}
+
+// turnFile is a file the session read, looked at or edited in the conversation the chat shows: the only files
+// the chat may show or open. "" for any other path.
+func turnFile(sid, path string) string {
+	info := transcriptInfo(sid)
+	if info == nil || path == "" || !filepath.IsAbs(path) {
+		return ""
+	}
+	ok := false
+	for _, s := range info.Turn {
+		ok = ok || s.Path == path
+	}
+	for _, c := range info.Chat {
+		for _, s := range c.steps {
+			ok = ok || s.Path == path
+		}
+	}
+	if !ok || !isFile(path) {
+		return ""
+	}
+	return path
 }
 
 func favorite(body map[string]any) (int, any) {
@@ -1253,6 +1293,25 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if s, ok := slugArg(); ok {
 			sendJSON(w, 200, versionInfo(s))
 		}
+	case "/api/turnfile": // a picture the session looked at in the conversation: the app window only
+		p := ""
+		if h.local && sidRe.MatchString(q.Get("session")) {
+			p = turnFile(q.Get("session"), q.Get("path"))
+		}
+		ct := map[string]string{".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".png": "image/png"}[strings.ToLower(filepath.Ext(p))]
+		st, err := os.Stat(p)
+		if p == "" || ct == "" || err != nil || st.Size() > 30<<20 {
+			text(w, 404, "not found")
+			return
+		}
+		b, err := os.ReadFile(p)
+		if err != nil {
+			text(w, 404, "not found")
+			return
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, max-age=300")
+		send(w, 200, b, ct)
 	case "/api/shots", "/shot": // the screenshots of a piece of work: the app window only
 		if !h.local {
 			text(w, 404, "not found")
@@ -1483,6 +1542,17 @@ func (h handler) post(w http.ResponseWriter, r *http.Request) {
 				res["error"] = err.Error()
 			}
 			sendJSON(w, 200, res)
+		case "openfile": // a file of the conversation opens in its own program (see turnFile)
+			p := ""
+			if sid := str(body, "session"); sidRe.MatchString(sid) {
+				p = turnFile(sid, str(body, "path"))
+			}
+			if p == "" {
+				sendJSON(w, 404, map[string]any{"error": "this file is not one the session worked with, or it is gone"})
+				return
+			}
+			openFile(p)
+			sendJSON(w, 200, map[string]any{"ok": true})
 		case "pickdir": // the system dialog for choosing a folder (the app window has one, a browser tab does not)
 			if pickDir == nil {
 				sendJSON(w, 501, map[string]any{"error": "no folder dialog here"})

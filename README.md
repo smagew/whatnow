@@ -17,7 +17,11 @@ window of the session that does the work. **Chat** shows the conversation, Markd
 messages you typed in the terminal too. To answer a place in an answer of Claude, select the words and press
 **Reply to this**, or point at a paragraph or a list item and press the arrow: the quote stands over the field with
 a line for your words, several quotes go in one message, and the session gets each with its address (the time of
-the answer, the heading, the number of the item) so that it cannot take it for another place. **Terminal** is the session itself (`claude attach`), keys and all. You can
+the answer, the heading, the number of the item) so that it cannot take it for another place. While Claude works,
+one line at the end says what it does now and for how long; over an answer a folded line says what the turn took
+(*Worked 48 s · read 2 files · looked at 1 picture · ran 3 commands*), with the steps inside and the files of the
+turn under it: a picture has a preview, any other file opens in its own program (in the app window; a browser tab
+shows the names). Of a command only the program is shown, never its arguments. **Terminal** is the session itself (`claude attach`), keys and all. You can
 move the window left or right, make it full width, fold it to one line, or set its colors and see-through look.
 
 ![The same window switched to the terminal of the session](docs/img/terminal.png)
