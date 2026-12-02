@@ -1,0 +1,149 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>whatnow: the chat shows the work, the files and what you answer to</title>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* A demo, not the app: the Messages view of the window of a session with three additions. The conversation, the
+   files and the picture are made up, and nothing is sent anywhere. Everything can be clicked. */
+:root{--side:#16241e;--ink:#17231d;--mut:#586860;--line:#dfe6e1;--live:#1f5fd0;--liveb2:#f1f5fe;--livel:#c9d6ee;--paper:#fff;--ok:#0f7a4a}
+*{box-sizing:border-box}body{margin:0;background:#eef1ee;color:var(--ink);font:14px/1.5 Geologica,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{all:unset;cursor:pointer;box-sizing:border-box}button:focus-visible,textarea:focus-visible{outline:3px solid #2a8cff;outline-offset:2px}
+.top{background:#0b1410;color:#b9cdc2;padding:14px 24px;font-size:13.5px}.top h1{margin:0 0 4px;font-size:17px;font-weight:600;color:#fff}.top p{margin:0;max-width:1000px}
+.wrap{display:grid;grid-template-columns:minmax(0,620px) minmax(260px,1fr);gap:24px;padding:20px 24px 40px;align-items:start;max-width:1240px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.side h2{font-size:14px;font-weight:600;margin:0 0 4px}.side p,.side li{font-size:13px;color:#4b5a52;margin:0 0 6px}.side ol{padding-left:18px;margin:0 0 14px}.side section{margin-bottom:18px}
+.side .try{display:inline-block;background:var(--side);color:#fff;font-weight:500;padding:7px 16px;border-radius:99px;font-size:13px;margin:2px 0 6px}
+.side pre{background:#16241e;color:#e6efe9;border-radius:10px;padding:10px 12px;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0;max-height:320px;overflow:auto}
+.side .none{color:#7a8a81;font-style:italic}
+/* the window of the session */
+.cwb{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(22,36,30,.2);display:flex;flex-direction:column;overflow:hidden;font-size:13.5px;height:760px;position:relative}
+.cwh{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:500}.cwh .sw{display:flex;background:#e8eeea;border-radius:99px;padding:2px;font-size:12px}.cwh .sw span{padding:2px 9px;border-radius:99px}.cwh .sw .on{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15)}.cwh small{color:var(--mut);font-weight:400}
+.cwl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 14px;scroll-behavior:smooth}
+.cb{max-width:88%;padding:8px 14px;overflow-wrap:anywhere;min-width:0;position:relative}.cb>*{margin:0 0 7px}.cb>:last-child{margin-bottom:0}.cb .mdh{font-weight:600}.cb ul,.cb ol{padding-left:20px}.cb li{margin:2px 0}
+.cb.a{align-self:flex-start;background:var(--liveb2);border:1px solid var(--livel);border-radius:4px 16px 16px 16px}
+.cb.u{align-self:flex-end;background:var(--side);color:#fff;border-radius:16px 4px 16px 16px}
+.tm{font-size:11px;color:#7a8a81;align-self:flex-start;margin:4px 0 -4px 4px}.tm.r{align-self:flex-end;margin-right:4px}
+/* 1. what the agent does now, and what the turn took */
+.act{align-self:flex-start;display:flex;align-items:center;gap:9px;color:var(--mut);font-size:13px;padding:4px 6px}.act b{font-weight:500;color:var(--ink)}
+.bars{display:flex;gap:2px;align-items:flex-end;height:12px}.bars i{width:3px;height:12px;background:var(--live);border-radius:2px;transform-origin:bottom;animation:bz 1s ease-in-out infinite}.bars i:nth-child(2){animation-delay:.15s}.bars i:nth-child(3){animation-delay:.3s}
+@keyframes bz{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){.bars i{animation:none;transform:scaleY(.7)}}
+.sum{align-self:flex-start;max-width:88%;font-size:12.5px;color:var(--mut)}.sum>button{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:8px}.sum>button:hover{background:#0000000a;color:var(--ink)}.sum .ch{font-size:8px;transition:transform .15s}.sum[open] .ch,.sum.op .ch{transform:rotate(90deg)}
+.sum ol{list-style:none;margin:4px 0 0;padding:6px 10px;border-left:2px solid var(--line);display:none}.sum.op ol{display:block}.sum li{display:flex;gap:8px;padding:1px 0}.sum li span{color:#7a8a81;min-width:44px;font-variant-numeric:tabular-nums}
+/* 2. the files of the turn */
+.fl{align-self:flex-start;display:flex;flex-wrap:wrap;gap:6px;max-width:88%}.fl.r{align-self:flex-end;justify-content:flex-end}
+.fc{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:3px 10px 3px 8px;font-size:12.5px;color:var(--ink)}.fc:hover{border-color:#9fb3a8}.fc i{font-style:normal;font:600 9.5px/15px ui-monospace,Menlo,monospace;background:#e8eeea;color:#4b5a52;border-radius:4px;padding:0 4px}.fc small{color:#7a8a81}
+.fc.img{padding:3px 10px 3px 3px}.fc.img img{width:44px;height:30px;object-fit:cover;border-radius:6px;display:block}.fc.now{border-color:var(--live);box-shadow:0 0 0 2px #1f5fd022}
+.view{position:absolute;inset:0;background:#000c;display:grid;place-items:center;padding:24px;z-index:9;cursor:zoom-out}.view img{max-width:100%;max-height:100%;border-radius:8px;box-shadow:0 10px 40px #0008}.view[hidden]{display:none}
+.open{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:var(--side);color:#fff;border-radius:10px;padding:8px 14px;font-size:12.5px;z-index:8;box-shadow:0 6px 20px #0004}.open[hidden]{display:none}
+/* 3. answering a place in the answer */
+.cb.a p,.cb.a li{border-radius:5px}.cb.a .hov{background:#1f5fd012}.qb{position:absolute;z-index:6;background:var(--side);color:#fff;font-size:12px;font-weight:500;border-radius:8px;padding:4px 10px;box-shadow:0 4px 14px #0004;display:flex;align-items:center;gap:5px;white-space:nowrap}.qb[hidden]{display:none}
+.qi{position:absolute;z-index:5;width:24px;height:22px;border-radius:7px;background:#fff;border:1px solid var(--livel);color:var(--live);display:grid;place-items:center;font-size:12px;box-shadow:0 2px 6px #0002}.qi[hidden]{display:none}.qi:hover{background:var(--live);color:#fff}
+.flash{animation:fl 1.6s ease-out}@keyframes fl{0%,40%{background:#f3c54a66}100%{background:transparent}}
+.qs{border-top:1px solid var(--line);padding:8px 12px 0;display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto}.qs:empty{display:none}
+.q{border:1px solid var(--livel);border-left:3px solid var(--live);border-radius:8px;background:var(--liveb2);padding:6px 8px 8px 10px;position:relative}
+.q .wh{font-size:11.5px;color:var(--mut);padding-right:22px}.q .tx{font-size:12.5px;margin:2px 0 6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.q .tx b{font-weight:600;background:#f3c54a55;border-radius:2px}
+.q textarea{display:block;width:100%;border:1px solid #c3cec7;border-radius:8px;padding:6px 9px;font:inherit;font-size:13px;resize:none;min-height:34px;background:#fff}.q .x{position:absolute;top:4px;right:6px;width:20px;height:20px;display:grid;place-items:center;border-radius:6px;color:var(--mut)}.q .x:hover{background:#0000000f}
+.cwf{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 10px}.cwf textarea{flex:1;min-width:0;border:1px solid #c3cec7;border-radius:18px;padding:9px 15px;font:inherit;resize:none;min-height:40px;max-height:120px;background:#fff}.cwf>button{background:var(--side);color:#fff;font-weight:500;padding:9px 18px;border-radius:999px}.cwf>button[disabled]{opacity:.45;cursor:default}
+.cb.u .uq{display:block;width:100%;text-align:left;border-left:3px solid #ffffff66;background:#ffffff14;border-radius:6px;padding:4px 8px;font-size:12px;color:#dfe9e3;margin:0 0 4px}.cb.u .uq:hover{background:#ffffff22}.cb.u .uq span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cb.u .uq small{display:block;color:#9fb3a8;font-size:11px}
+.cb.u .un{margin:0 0 9px}.cb.u .un:last-child{margin-bottom:0}
+</style></head><body>
+<div class="top"><h1>The chat: the work, the files, and what you answer to</h1>
+<p>The Messages view of the window of a session, with three additions. Messages stays the friendly view: one line about what the agent does and a folded summary of the turn, not a log (the log is the Terminal view). The conversation and the files are made up; nothing is sent.</p></div>
+<div class="wrap">
+ <div class="cwb" id="win">
+  <div class="cwh"><span class="sw"><span class="on">C</span><span>&gt;_</span></span>checkout-fixes <small>working in ~/code/shop</small></div>
+  <div class="cwl" id="list"></div>
+  <button class="qb" id="qb" hidden>↩ Reply to this</button><button class="qi" id="qi" hidden aria-label="Reply to this part" title="Reply to this part">↩</button>
+  <div class="open" id="open" hidden></div>
+  <div class="qs" id="qs"></div>
+  <div class="cwf"><textarea id="msg" rows="1" placeholder="Write to Claude" aria-label="Write to Claude"></textarea><button id="send">Send</button></div>
+  <div class="view" id="view" hidden></div>
+ </div>
+ <div class="side">
+  <section><h2>1 · What the agent does, while it does it</h2>
+   <p>One line at the end of the conversation while the turn goes on; when the answer is there, it folds into what the turn took. Click the folded line to see the steps.</p>
+   <button class="try" id="play">▶ Play a turn</button></section>
+  <section><h2>2 · The files of the turn</h2>
+   <p>A file shows up the moment the agent starts to read it. A picture has a preview (click it); any other file is a link that opens it in its own program.</p></section>
+  <section><h2>3 · Answer to a place in the answer</h2>
+   <ol><li>Select any words in an answer of Claude: <b>Reply to this</b> appears.</li><li>Or point at a paragraph or a list item: the arrow answers to the whole of it.</li><li>Each quote gets its own line for your words. Quote several places, then send once.</li><li>In your message a quote is a chip: click it to see where it came from.</li></ol>
+   <p>Too little selected (a number, one word)? The quote grows to the sentence or the item, with your selection marked.</p></section>
+  <section><h2>What Claude receives</h2><p>The exact text of your last message, as the session gets it:</p><pre id="raw"><span class="none">Nothing sent yet.</span></pre></section>
+ </div>
+</div>
+<script>
+var L=document.getElementById('list'),QS=document.getElementById('qs'),QB=document.getElementById('qb'),QI=document.getElementById('qi'),WIN=document.getElementById('win');
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function add(html){var d=document.createElement('div');d.innerHTML=html;var n=d.firstChild;L.appendChild(n);L.scrollTop=L.scrollHeight;return n}
+var PIC='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#f4f6f4"/><rect x="24" y="24" width="592" height="46" rx="8" fill="#16241e"/><text x="44" y="54" font-family="sans-serif" font-size="18" fill="#fff">Checkout</text><rect x="24" y="92" width="360" height="284" rx="10" fill="#fff" stroke="#dfe6e1"/><rect x="48" y="120" width="200" height="14" rx="4" fill="#c9d6ee"/><rect x="48" y="150" width="290" height="34" rx="6" fill="#eef1ee"/><rect x="48" y="200" width="290" height="34" rx="6" fill="#eef1ee" stroke="#b3261e" stroke-width="2"/><text x="48" y="256" font-family="sans-serif" font-size="13" fill="#b3261e">Postal code is required</text><rect x="408" y="92" width="208" height="150" rx="10" fill="#fff" stroke="#dfe6e1"/><text x="428" y="126" font-family="sans-serif" font-size="14" fill="#17231d">Total</text><text x="428" y="160" font-family="sans-serif" font-size="26" font-weight="700" fill="#17231d">€ 0.00</text><rect x="428" y="186" width="168" height="36" rx="18" fill="#9fb3a8"/></svg>');
+var ANS='<p>The total shows € 0.00 because the order is priced before the postal code is known, and the shipping step throws on an empty code instead of skipping.</p>'+
+ '<p class="mdh">How I would fix it</p><ul><li><b>Price without shipping first.</b> Show the sum of the items at once and add shipping when the postal code is valid.</li><li><b>Do not throw on an empty code.</b> The shipping step returns "not known yet", and the page says "Shipping: enter the postal code".</li><li><b>Keep the button off until the code is valid.</b> Today it is grey for the wrong reason: the total is zero.</li></ul>'+
+ '<p class="mdh">What to know first</p><ul><li>The carrier API was not called in my test, so its limit of 30 requests a minute is not checked.</li><li>Two older orders in the test data have no postal code at all.</li></ul>'+
+ '<p class="mdh">Decisions for you</p><ol><li><b>Free shipping threshold.</b> I would show "€ 12 more for free shipping" under the total. It needs one more call per change of the basket.</li><li><b>Old orders without a code.</b> I suggest leaving them as they are and fixing only new ones.</li></ol>';
+function base(){L.innerHTML='';
+ add('<div class="tm r">12:38</div>');add('<div class="cb u"><p>The total on the checkout page is € 0.00 until the postal code is typed. Look at screenshot-checkout.png and at how the order is priced.</p></div>');
+ turn(true)}
+// the summary of a turn, its files and the answer; "quick" puts it all there at once
+var STEPS=[['Thinking',1600],['Looking at <b>screenshot-checkout.png</b>',1500,'img'],['Reading <b>pricing/order.go</b>',1300,'f1'],['Reading <b>pricing/shipping.go</b>',1300,'f2'],['Running <b>go test ./pricing</b>',2200],['Writing the answer',1400]];
+function chips(which){var c={img:'<button class="fc img" data-view="1" title="screenshot-checkout.png · click to see it"><img src="'+PIC+'" alt=""><span>screenshot-checkout.png</span></button>',
+  f1:'<button class="fc" data-open="pricing/order.go" title="~/code/shop/pricing/order.go · opens in its program"><i>GO</i>order.go <small>lines 40–118</small></button>',
+  f2:'<button class="fc" data-open="pricing/shipping.go" title="~/code/shop/pricing/shipping.go · opens in its program"><i>GO</i>shipping.go</button>'};return which.map(function(k){return c[k]}).join('')}
+function summary(){return '<div class="sum"><button aria-expanded="false"><span class="ch">▶</span>Worked 48 s · read 2 files · looked at 1 picture · ran 1 command</button>'+
+ '<ol><li><span>0:00</span>Thinking</li><li><span>0:07</span>Looked at screenshot-checkout.png</li><li><span>0:13</span>Read pricing/order.go, lines 40–118</li><li><span>0:19</span>Read pricing/shipping.go</li><li><span>0:26</span>Ran go test ./pricing · passed</li><li><span>0:41</span>Wrote the answer</li></ol></div>'}
+var playing=false;
+function turn(quick){if(quick){add(summary());add('<div class="fl">'+chips(['img','f1','f2'])+'</div>');add('<div class="tm">Claude · 12:41</div>');add('<div class="cb a" data-at="12:41">'+ANS+'</div>');return}
+ playing=true;document.getElementById('play').textContent='… playing';var t0=Date.now(),act=add('<div class="act"><span class="bars"><i></i><i></i><i></i></span><span></span><small></small></div>'),fl=null,have=[],i=0;
+ var tick=setInterval(function(){act.lastChild.textContent='· '+Math.round((Date.now()-t0)/1000)+' s'},250);
+ (function next(){if(i>=STEPS.length){clearInterval(tick);act.remove();if(fl)fl.remove();add(summary());add('<div class="fl">'+chips(have)+'</div>');add('<div class="tm">Claude · now</div>');add('<div class="cb a" data-at="just now">'+ANS+'</div>');playing=false;document.getElementById('play').textContent='▶ Play a turn';return}
+  var s=STEPS[i++];act.children[1].innerHTML=s[0];
+  if(s[2]){have.push(s[2]);if(fl)fl.remove();fl=document.createElement('div');fl.className='fl';fl.innerHTML=chips(have);L.insertBefore(fl,act);fl.lastChild.classList.add('now');L.scrollTop=L.scrollHeight}
+  else if(fl&&fl.querySelector('.now'))fl.querySelector('.now').classList.remove('now');
+  setTimeout(next,s[1])})()}
+document.getElementById('play').onclick=function(){if(playing)return;add('<div class="tm r">now</div>');add('<div class="cb u"><p>And why is the button grey? Look at the same picture again.</p></div>');turn(false)};
+// the files: a picture opens large, another file "opens in its program"
+L.addEventListener('click',function(e){var s=e.target.closest('.sum>button');if(s){var o=s.parentNode.classList.toggle('op');s.setAttribute('aria-expanded',o);return}
+ if(e.target.closest('[data-view]')){var v=document.getElementById('view');v.innerHTML='<img alt="The picture the agent looked at" src="'+PIC+'">';v.hidden=false;return}
+ var f=e.target.closest('[data-open]');if(f){var o2=document.getElementById('open');o2.textContent='In the app this opens ~/code/shop/'+f.dataset.open+' in its program';o2.hidden=false;clearTimeout(o2._t);o2._t=setTimeout(function(){o2.hidden=true},2200);return}
+ var uq=e.target.closest('.uq');if(uq){var src=document.getElementById(uq.dataset.src);if(src){src.scrollIntoView({block:'center'});src.classList.remove('flash');void src.offsetWidth;src.classList.add('flash')}}});
+document.getElementById('view').onclick=function(){this.hidden=true};
+
+// 3. quoting. A quote knows the block it came from (a paragraph or a list item), where that block is in the answer
+// (the heading over it, the number of the item), and which words of it were selected.
+var QN=0,quotes=[];
+function blockOf(n){n=n&&(n.nodeType===1?n:n.parentNode);var b=n&&n.closest&&n.closest('.cb.a p,.cb.a li');return b&&!b.classList.contains('mdh')?b:null}
+function where(b){var cb=b.closest('.cb.a'),head='',e=b.tagName==='LI'?b.parentNode:b;for(var p=e.previousElementSibling;p;p=p.previousElementSibling)if(p.classList.contains('mdh')){head=p.textContent;break}
+ var w='your answer at '+cb.dataset.at;if(head)w+=', «'+head+'»';if(b.tagName==='LI')w+=', '+(b.parentNode.tagName==='OL'?'item '+([].indexOf.call(b.parentNode.children,b)+1):'the point «'+(b.querySelector('b')?b.querySelector('b').textContent.replace(/[.:]$/,''):b.textContent.split(/\s+/).slice(0,6).join(' ')+'…')+'»');return w}
+function addQuote(b,sel){if(!b.id)b.id='src'+(++QN);var full=b.textContent.trim();sel=(sel||'').trim();
+ // too little selected to tell the place: the whole block is quoted, the selection is marked in it
+ var whole=!sel||sel===full,grown=!whole&&sel.length<25,q={id:'q'+(++QN),src:b.id,where:where(b),text:whole||grown?full:sel,mark:grown?sel:'',note:''};quotes.push(q);drawQ();
+ var ta=QS.querySelector('[data-q="'+q.id+'"] textarea');if(ta)ta.focus()}
+function drawQ(){QS.innerHTML=quotes.map(function(q){var t=esc(q.text);if(q.mark){var i=q.text.indexOf(q.mark);if(i>=0)t=esc(q.text.slice(0,i))+'<b>'+esc(q.mark)+'</b>'+esc(q.text.slice(i+q.mark.length))}
+  return '<div class="q" data-q="'+q.id+'"><div class="wh">From '+esc(q.where)+'</div><div class="tx">'+t+'</div><textarea rows="1" placeholder="Your answer to this" aria-label="Your answer to this quote">'+esc(q.note)+'</textarea><button class="x" aria-label="Remove this quote" title="Remove">×</button></div>'}).join('');QS.scrollTop=QS.scrollHeight}
+QS.addEventListener('input',function(e){var d=e.target.closest('.q');if(d)quotes.filter(function(q){return q.id===d.dataset.q})[0].note=e.target.value});
+QS.addEventListener('click',function(e){var x=e.target.closest('.x');if(x){var id=x.parentNode.dataset.q;quotes=quotes.filter(function(q){return q.id!==id});drawQ()}});
+// a selection inside one block of an answer: the button stands by it
+var selBlock=null,selText='';
+document.addEventListener('selectionchange',function(){var s=getSelection(),t=s.toString().trim();if(!t||s.rangeCount===0){QB.hidden=true;return}
+ var a=blockOf(s.anchorNode),f=blockOf(s.focusNode);if(!a||!f){QB.hidden=true;return}
+ selBlock=a;selText=a===f?t:'';if(a!==f){ // across several blocks: the first block is quoted with what was selected of the rest
+  selText=t}
+ var r=s.getRangeAt(0).getBoundingClientRect(),w=WIN.getBoundingClientRect();QB.hidden=false;QB.style.left=Math.max(8,Math.min(r.left-w.left,w.width-140))+'px';QB.style.top=Math.max(48,r.top-w.top-32)+'px';QI.hidden=true});
+QB.addEventListener('mousedown',function(e){e.preventDefault()});
+QB.onclick=function(){if(selBlock){var a=blockOf(getSelection().anchorNode),f=blockOf(getSelection().focusNode);addQuote(selBlock,a===f?selText:selText);getSelection().removeAllRanges();QB.hidden=true}};
+// pointing at a paragraph or an item: the arrow answers to the whole of it
+var hov=null;
+L.addEventListener('mousemove',function(e){var b=blockOf(e.target);if(b===hov)return;if(hov)hov.classList.remove('hov');hov=b;if(!b||!QB.hidden){QI.hidden=true;return}b.classList.add('hov');
+ var r=b.getBoundingClientRect(),w=WIN.getBoundingClientRect(),c=b.closest('.cb').getBoundingClientRect();QI.hidden=false;QI.style.left=(c.right-w.left-12)+'px';QI.style.top=(r.top-w.top)+'px'});
+WIN.addEventListener('mouseleave',function(){if(hov)hov.classList.remove('hov');hov=null;QI.hidden=true});
+QI.addEventListener('mousedown',function(e){e.preventDefault()});
+QI.onclick=function(){if(hov)addQuote(hov,'')};
+// sending: what you see in the chat, and the text the session gets
+function send(){var msg=document.getElementById('msg'),text=msg.value.trim();if(!quotes.length&&!text)return;
+ var h='',raw='';quotes.forEach(function(q,i){h+='<button class="uq" data-src="'+q.src+'" title="Show where this is from"><small>'+esc(q.where)+'</small><span>'+esc(q.mark||q.text)+'</span></button>'+(q.note?'<p class="un">'+esc(q.note)+'</p>':'');
+  raw+=(quotes.length>1?(i+1)+'. ':'')+'About '+q.where+':\n> '+q.text.replace(/\n/g,'\n> ')+(q.mark?'\n(I mean this part: «'+q.mark+'»)':'')+'\n'+(q.note||'(no words of mine: see the general message below)')+'\n\n'});
+ if(text){h+='<p class="un">'+esc(text)+'</p>';raw+=text+'\n'}
+ add('<div class="tm r">now</div>');add('<div class="cb u">'+h+'</div>');document.getElementById('raw').textContent=raw.trim();quotes=[];drawQ();msg.value=''}
+document.getElementById('send').onclick=send;
+document.getElementById('msg').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+QS.addEventListener('keydown',function(e){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();send()}});
+base();
+</script></body></html>
