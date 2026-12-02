@@ -350,12 +350,17 @@ func TestUnknownItemIs404(t *testing.T) {
 	eq(t, code, 404)
 }
 
-func TestWhoIsValidated(t *testing.T) {
-	e, _ := withBlocker(t)
-	d := readMap(e.demoSrc())
-	d["blockers"].([]any)[0].(map[string]any)["who"] = "nobody"
-	if _, ok := prepare(d, nil).(DataError); !ok {
-		t.Error("who 'nobody' is accepted")
+// "who" the page does not know does not break it: a word sessions use is read as one of the four, any other is
+// dropped and the page places the item itself.
+func TestWhoIsRead(t *testing.T) {
+	for w, want := range map[string]any{"nobody": nil, "user": "you", "reviewer": "look", "claude": "agent", "later": "later"} {
+		e, _ := withBlocker(t)
+		d := readMap(e.demoSrc())
+		d["blockers"].([]any)[0].(map[string]any)["who"] = w
+		if err, ok := prepare(d, nil).(DataError); ok {
+			t.Fatalf("who %q breaks the page: %v", w, err)
+		}
+		eq(t, d["blockers"].([]any)[0].(map[string]any)["who"], want, w)
 	}
 }
 

@@ -331,9 +331,17 @@ func prepare(d map[string]any, overrides map[string]any) (err error) {
 			b["proj"] = []any{one}
 		}
 		if _, ok := b["proj"].([]any); b["proj"] != nil && !ok {
-			fail(`blocker "%v": "proj" must be a list of projects`, b["t"])
+			b["proj"] = nil // not a list: the projects of the work, below
 		}
-		for _, k := range []string{"t", "proj", "stage"} {
+		// An item written without its stage belongs to the current stage, one without its projects to the projects
+		// of the work: one such item put "Could not read" over a whole page.
+		if _, ok := b["stage"]; !ok && d["cur"] != nil {
+			b["stage"] = d["cur"]
+		}
+		if p, ok := b["proj"].([]any); !ok || len(p) == 0 {
+			b["proj"] = append([]any(nil), projects...)
+		}
+		for _, k := range []string{"t", "stage"} {
 			if _, ok := b[k]; !ok {
 				fail(`blocker "%v": missing "%s"`, b["t"], k)
 			}
@@ -342,17 +350,33 @@ func prepare(d map[string]any, overrides map[string]any) (err error) {
 			fail(`blocker "%v": sev must be one of %s`, b["t"], pyTuple(sevs))
 		}
 		if w, ok := b["who"]; ok && w != nil && !in(whos, w) {
-			fail(`blocker "%v": who must be one of %s`, b["t"], pyTuple(whos))
+			// the words sessions use for the four; anything else is left to the page to place
+			switch strings.ToLower(fmt.Sprint(w)) {
+			case "user", "human", "me", "owner", "person":
+				b["who"] = "you"
+			case "review", "reviewer", "check", "verify":
+				b["who"] = "look"
+			case "claude", "ai", "assistant", "session", "bot":
+				b["who"] = "agent"
+			default:
+				delete(b, "who")
+			}
 		}
 		b["bid"] = factID("b", b["t"])
 		if n, ok := intOf(b["stage"]); !ok || !nums[n] {
 			fail(`blocker "%v": stage %v does not exist`, b["t"], b["stage"])
 		}
+		// a project the work does not list is dropped; with none left, the item is of all the projects of the work
+		var ps []any
 		for _, p := range b["proj"].([]any) {
-			if s, ok := p.(string); !ok || !known[s] {
-				fail(`blocker "%v": unknown project "%v"`, b["t"], p)
+			if s, ok := p.(string); ok && known[s] {
+				ps = append(ps, s)
 			}
 		}
+		if len(ps) == 0 {
+			ps = append([]any(nil), projects...)
+		}
+		b["proj"] = ps
 	}
 	// What the user closed on the page ("done" or "not needed", overrides.json) is no longer open: it leaves
 	// the list at once and is shown apart, until the session takes it out of feature.json.

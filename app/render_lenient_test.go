@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"path/filepath"
 	"testing"
 )
@@ -40,6 +41,30 @@ func TestAnOpenItemWithItsOwnKeysIsShown(t *testing.T) {
 	eq(t, b["t"], any("Make the project"), "its text")
 	eq(t, b["sev"], any("mid"), "sev")
 	eq(t, b["why"], any(""), "why")
+	if _, err := panelHTML(src, "/", true); err != nil {
+		t.Fatalf("the page: %v", err)
+	}
+}
+
+// An open item written without its stage or its projects is shown: under the current stage, with the projects of
+// the work.
+func TestAnOpenItemWithoutItsStageIsShown(t *testing.T) {
+	e := isolate(t)
+	src := filepath.Join(e.feats, "nostage", "feature.json")
+	writeFile(t, src, encodeJSON(map[string]any{"title": "No stage", "projects": []any{"www", "api"},
+		"stages": []any{
+			map[string]any{"n": 1, "title": "Done", "verdict": "Done", "plan": []any{"a"}, "facts": []any{[]any{"y", "a"}}},
+			map[string]any{"n": 2, "title": "Now", "verdict": "In progress", "plan": []any{"b"}, "facts": []any{[]any{"w", "b"}}}},
+		"blockers": []any{map[string]any{"text": "Run the commands", "todo": "y", "who": "user", "proj": "api"}}}))
+	d, err := load(src)
+	if err != nil {
+		t.Fatalf("an open item without a stage fails the page: %v", err)
+	}
+	b := d["blockers"].([]any)[0].(map[string]any)
+	eq(t, fmt.Sprint(b["stage"]), "2", "the current stage")
+	eq(t, len(b["proj"].([]any)), 1, "its project, as a word")
+	eq(t, b["who"], any("you"), "who: user")
+	eq(t, b["t"], any("Run the commands"), "its text")
 	if _, err := panelHTML(src, "/", true); err != nil {
 		t.Fatalf("the page: %v", err)
 	}
