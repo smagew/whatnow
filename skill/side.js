@@ -126,7 +126,7 @@ var cur=here(),tab=cur?'':(window.WN_TAB||''),f=data.features||[],asks=0;
  if(BYP){var ps=[];f.forEach(function(x){var p=x.project||'no project';if(ps.indexOf(p)<0)ps.push(p)});ps.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
   var qw=words(Q),sig=f.map(function(x){return x.id}).join(',')+'|'+innerHeight+'|'+small+'|'+JSON.stringify(FOLD);if(sig!==SIG){SIG=sig;AF={};LIM=false}
   var shown=0,cand=[];
-  h+=ps.map(function(p){var all=f.filter(function(x){return (x.project||'no project')===p}),l=qw.length?all.filter(function(x){return hit(x,qw)}):all;if(!l.length)return '';
+  h+=ps.map(function(p){var all=f.filter(function(x){return (x.project||'no project')===p}).sort(function(a,b){return ((b.state||b.ask)?1:0)-((a.state||a.ask)?1:0)||((a.state||a.ask)?0:(a.days||0)-(b.days||0))||(a.name.toLowerCase()<b.name.toLowerCase()?-1:1)}),l=qw.length?all.filter(function(x){return hit(x,qw)}):all;if(!l.length)return '';
    var act=activeP(all,cur);if(act)delete AF[p];
    var src=all.slice().sort(function(a,b){return (b.state?1:0)-(a.state?1:0)||(a.days||0)-(b.days||0)})[0];
    var plus='<button type="button" class="wpa" data-np="'+esc(src.id)+'" aria-label="New work in '+esc(p)+'" title="New work in '+esc(p)+': a new session with the same folders and permissions as «'+esc(src.name)+'»">+</button>';
