@@ -98,6 +98,10 @@ function hit(x,w){var t=(x.name+' '+(x.project||'')).toLowerCase();return w.ever
 function mark(t,w){if(!w.length)return esc(t);var low=t.toLowerCase(),cut=[];w.forEach(function(k){var i=low.indexOf(k);if(i>=0)cut.push([i,i+k.length])});cut.sort(function(a,b){return a[0]-b[0]});var o='',at=0;cut.forEach(function(c){if(c[0]<at)return;o+=esc(t.slice(at,c[0]))+'<mark>'+esc(t.slice(c[0],c[1]))+'</mark>';at=c[1]});return o+esc(t.slice(at))}
 // a project is active while one of its works has an open session, a reply or a question, or changed in the last three days
 function activeP(l,cur){return l.some(function(x){return x.id===cur||x.state||x.ask||!(x.days>=3)})}
+// A work whose session is in a turn now, or has just ended one and waits for the user, or asks for a permission:
+// first in its project. Working and waiting are one group, so a row does not jump on every turn. A session that is
+// open but has been silent ("idle", it may be days) is not counted: it stood over the one that was working.
+function liveW(x){return x.state==='work'||x.state==='bg'||x.state==='wait'||x.ask==='permission'?1:0}
 function grp(x){return x.fav?GRP[0]:x.state?GRP[1]:x.done?GRP[3]:GRP[2]}
 function here(){var m=/^\/f\/([^/]+)/.exec(location.pathname);return m?decodeURIComponent(m[1]):''}
 // a reply is new until it was read in the window of its session (wn-read, written by the page of the feature);
@@ -126,7 +130,7 @@ var cur=here(),tab=cur?'':(window.WN_TAB||''),f=data.features||[],asks=0;
  if(BYP){var ps=[];f.forEach(function(x){var p=x.project||'no project';if(ps.indexOf(p)<0)ps.push(p)});ps.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
   var qw=words(Q),sig=f.map(function(x){return x.id}).join(',')+'|'+innerHeight+'|'+small+'|'+JSON.stringify(FOLD);if(sig!==SIG){SIG=sig;AF={};LIM=false}
   var shown=0,cand=[];
-  h+=ps.map(function(p){var all=f.filter(function(x){return (x.project||'no project')===p}).sort(function(a,b){return ((b.state||b.ask)?1:0)-((a.state||a.ask)?1:0)||((a.state||a.ask)?0:(a.days||0)-(b.days||0))||(a.name.toLowerCase()<b.name.toLowerCase()?-1:1)}),l=qw.length?all.filter(function(x){return hit(x,qw)}):all;if(!l.length)return '';
+  h+=ps.map(function(p){var all=f.filter(function(x){return (x.project||'no project')===p}).sort(function(a,b){return liveW(b)-liveW(a)||(a.days||0)-(b.days||0)||(a.name.toLowerCase()<b.name.toLowerCase()?-1:1)}),l=qw.length?all.filter(function(x){return hit(x,qw)}):all;if(!l.length)return '';
    var act=activeP(all,cur);if(act)delete AF[p];
    var src=all.slice().sort(function(a,b){return (b.state?1:0)-(a.state?1:0)||(a.days||0)-(b.days||0)})[0];
    var plus='<button type="button" class="wpa" data-np="'+esc(src.id)+'" aria-label="New work in '+esc(p)+'" title="New work in '+esc(p)+': a new session with the same folders and permissions as «'+esc(src.name)+'»">+</button>';
