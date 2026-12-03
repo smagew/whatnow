@@ -573,6 +573,35 @@ func page(name string) string {
 	return string(b)
 }
 
+// loadShown is load for what the dashboard shows. A session writes its page by hand, and a page it is in the middle
+// of writing, or wrote with a mistake, used to put an error where the page was. Now the last version that could be
+// read is kept next to it (.last-good.json) and shown, with "readError" saying what is wrong with the newer one.
+// The commands a session runs (whatnow render) still use load: the session has to see its mistake.
+func loadShown(src string) (map[string]any, error) {
+	d, err := load(src)
+	good := filepath.Join(filepath.Dir(src), ".last-good.json")
+	if err == nil {
+		if b, e := os.ReadFile(src); e == nil && filepath.Base(src) == "feature.json" {
+			if old, _ := os.ReadFile(good); string(old) != string(b) {
+				_ = atomicWrite(good, b)
+			}
+		}
+		return d, nil
+	}
+	if !isFile(good) {
+		return nil, err
+	}
+	prev, e := load(good)
+	if e != nil {
+		return nil, err
+	}
+	prev["readError"] = err.Error()
+	if st, e := os.Stat(good); e == nil {
+		prev["readErrorSince"] = st.ModTime().UnixMilli()
+	}
+	return prev, nil
+}
+
 // panelHTML validates one feature.json and returns the page of the feature. Nothing but history.json is written.
 func panelHTML(src, backHref string, live bool) (string, error) {
 	html, _, err := panelPage(src, backHref, live)
@@ -580,7 +609,11 @@ func panelHTML(src, backHref string, live bool) (string, error) {
 }
 
 func panelPage(src, backHref string, live bool) (string, map[string]any, error) {
-	data, err := load(src)
+	read := load
+	if live {
+		read = loadShown
+	}
+	data, err := read(src)
 	if err != nil {
 		return "", nil, err
 	}
@@ -592,7 +625,7 @@ func panelPage(src, backHref string, live bool) (string, map[string]any, error) 
 	}
 	// the change log is kept only for real features, not for a file rendered from somewhere else
 	changes, updated := []any{}, int64(0)
-	if filepath.Base(src) == "feature.json" {
+	if filepath.Base(src) == "feature.json" && data["readError"] == nil { // the previous version shown is not a change
 		changes, updated = track(src, data)
 	}
 	if len(changes) > 80 {
@@ -691,7 +724,7 @@ func collectFiles(root string, write bool) map[string]any {
 		if write {
 			data, err = writePanel(src, filepath.Join(root, slug, "panel.html"), "../index.html")
 		} else {
-			data, err = load(src)
+			data, err = loadShown(src)
 		}
 		var row map[string]any
 		if err == nil {

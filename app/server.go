@@ -887,7 +887,7 @@ func act(body map[string]any) (int, any) {
 	if !isFile(src) {
 		return 404, map[string]any{"error": "unknown feature"}
 	}
-	data, err := load(src)
+	data, err := loadShown(src)
 	if err != nil {
 		return 500, map[string]any{"error": "feature.json: " + err.Error()}
 	}
@@ -985,7 +985,7 @@ func requestSync(slug string) (int, any) {
 			return 200, map[string]any{"ok": true, "entry": publicOf(e)} // one request at a time
 		}
 	}
-	data, err := load(src)
+	data, err := loadShown(src)
 	if err != nil {
 		return 500, map[string]any{"error": "feature.json: " + err.Error()}
 	}

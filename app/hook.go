@@ -366,6 +366,24 @@ func autoBind(sid string, tool string, input any) {
 	}
 }
 
+// pageMistake: a session wrote a page of the dashboard (~/.whatnow/features/<work>/feature.json), and it cannot be
+// read. What is wrong, said so that the session fixes it now: until then the dashboard shows the previous version.
+func pageMistake(tool string, input any) string {
+	if !writeTools[tool] {
+		return ""
+	}
+	in, _ := input.(map[string]any)
+	f := str(in, "file_path")
+	if filepath.Base(f) != "feature.json" || filepath.Dir(filepath.Dir(f)) != featuresDir() {
+		return ""
+	}
+	if _, err := load(f); err != nil {
+		return "[whatnow] " + f + " cannot be read: " + err.Error() + ". The dashboard shows the previous version of this page " +
+			"until it is fixed. Fix the file now (see " + filepath.Join(filepath.Dir(expandUser(cliPath)), "SCHEMA.md") + "), then run " + cliPath + " render " + f + "."
+	}
+	return ""
+}
+
 func featureOf(sid string) string { s, _ := bindings()[sid].(string); return s }
 
 // claim atomically takes every undelivered message addressed to this session (or to its feature when no
@@ -597,6 +615,11 @@ func runHook(args []string) (rc int) {
 			}
 		}
 		autoBind(sid, tool, p["tool_input"])
+		if msg := pageMistake(tool, p["tool_input"]); msg != "" {
+			_ = atomicWriteJSON(spath, state)
+			fmt.Fprintln(os.Stderr, msg)
+			return 2 // Claude Code gives what is on stderr to the session: it fixes the file in the same turn
+		}
 	case "Stop":
 		state["state"], state["what"] = "wait", "answered, waiting for you"
 	case "Notification":

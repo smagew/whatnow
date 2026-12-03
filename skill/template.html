@@ -689,6 +689,11 @@ function gotInbox(j){var m={},ans=null;(j.entries||[]).filter(function(e){return
 function noteTop(){var h=document.querySelector('header'),b=h?h.getBoundingClientRect().bottom:0,top=Math.max(12,Math.round(b)+12),st=document.documentElement.style,w=$('cwb'),r=w&&!w.hidden?w.getBoundingClientRect():null;
  st.setProperty('--nt',top+'px');st.setProperty('--hh',(h?h.offsetHeight:0)+'px');st.setProperty('--nr',(r&&r.width<innerWidth*.7&&r.top<top+180&&r.right>innerWidth-600&&r.left>600?Math.round(innerWidth-r.left)+12:20)+'px')}
 noteTop();window.addEventListener('scroll',noteTop,{passive:true});window.addEventListener('resize',noteTop);if(window.ResizeObserver&&document.querySelector('header')){var nro=new ResizeObserver(noteTop);nro.observe(document.querySelector('header'));if($('cwb'))nro.observe($('cwb'))}   // and the window of the session: opened, folded, made wide, the notes take their place again
+// The session's newest version of this page cannot be read (it is writing it, or made a mistake): the previous one
+// is shown, and this says so. The session has been told what is wrong; the note goes when the file is right again.
+if(P.readError&&document.querySelector('.chw')){(function(){var n=document.createElement('div');n.className='chn ans bad';n.setAttribute('role','status');
+ n.innerHTML='<b>Shown: the previous version of this page.</b><span class="x">The newest version the session wrote cannot be read: '+esc(P.readError)+'. The session has been told; the page updates when the file is fixed.</span><button type="button">Got it</button>';
+ n.querySelector('button').onclick=function(){n.remove()};document.querySelector('.chw').appendChild(n)})()}
 function noteGo(el,ms){clearTimeout(el._t);el.classList.remove('out');el._t=setTimeout(function w(){if(el.matches(':hover')){el._t=setTimeout(w,2000);return}
  el.classList.add('out');el._t=setTimeout(function(){el.hidden=true;el.classList.remove('out')},240)},ms)}
 function ansNote(e){var w=document.querySelector('.chw');if(!w)return;var el=$('ans');if(!el){el=document.createElement('div');el.id='ans';el.className='chn ans';el.setAttribute('role','status');w.insertBefore(el,w.firstChild)}
