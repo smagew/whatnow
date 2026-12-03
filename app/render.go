@@ -249,12 +249,50 @@ func prepare(d map[string]any, overrides map[string]any) (err error) {
 				s[k] = []any{}
 			}
 		}
-		facts := s["facts"].([]any)
-		for _, f := range facts {
+		facts, ok := s["facts"].([]any)
+		if !ok {
+			facts = []any{}
+			s["facts"] = facts
+		}
+		for i, f := range facts {
+			// A fact a session wrote its own way is read, not refused: one such item put "Could not read" over the
+			// whole page. A plain text is an item not done yet (nothing says it is); {"kind","text"} and the words
+			// sessions use for the kinds are understood; an unknown word is "not done yet" too.
+			if t, ok := f.(string); ok {
+				f = []any{"q", t}
+			} else if m, ok := f.(map[string]any); ok {
+				t := m["text"]
+				if t == nil {
+					t = m["t"]
+				}
+				l := []any{firstOf(m["kind"], m["status"], m["state"]), t}
+				if d, ok := m["detail"].(string); ok && d != "" {
+					l = append(l, d)
+				}
+				f = l
+			}
 			l, ok := f.([]any)
-			if !ok || (len(l) != 2 && len(l) != 3) || !in(factKinds, l[0]) {
+			if ok && len(l) > 3 {
+				l = l[:3]
+			}
+			if ok && len(l) == 1 {
+				l = []any{"q", l[0]}
+			}
+			if !ok || len(l) < 2 {
 				fail("stage %d: each fact is [kind, text], kind in %s", n, pyTuple(factKinds))
 			}
+			if !in(factKinds, l[0]) {
+				l[0] = kindWord(l[0])
+			}
+			if _, ok := l[1].(string); !ok {
+				l[1] = fmt.Sprint(l[1])
+			}
+			if len(l) == 3 {
+				if _, ok := l[2].(string); !ok {
+					l = l[:2]
+				}
+			}
+			facts[i] = l
 			// an optional third element is the detail: what was done and how it ended, as long as it needs
 			if len(l) == 3 {
 				if _, ok := l[2].(string); !ok {
@@ -682,4 +720,31 @@ func collectFiles(root string, write bool) map[string]any {
 
 func indexHTML(payload map[string]any) string {
 	return strings.Replace(page("template-index.html"), "/*__DATA__*/null", blob(payload), 1)
+}
+
+// kindWord reads the word a session used for the kind of an item: done, todo, wip, partial, problem. Anything else
+// is "not done yet", which claims nothing.
+func kindWord(k any) string {
+	switch strings.ToLower(strings.TrimSpace(fmt.Sprint(k))) {
+	case "done", "ok", "yes", "true", "✓", "✔", "x", "complete", "completed", "finished":
+		return "y"
+	case "fix", "solved", "resolved":
+		return "fixed"
+	case "problem", "error", "fail", "failed", "blocked", "issue", "no":
+		return "bad"
+	case "partial", "partly", "half", "some":
+		return "p"
+	case "wip", "doing", "now", "in progress", "in_progress", "working", "current", "active":
+		return "w"
+	}
+	return "q"
+}
+
+func firstOf(v ...any) any {
+	for _, x := range v {
+		if x != nil {
+			return x
+		}
+	}
+	return nil
 }

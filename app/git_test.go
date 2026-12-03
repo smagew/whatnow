@@ -141,12 +141,14 @@ func TestThePlanNamesItsCommits(t *testing.T) {
 	c := refs[full[:7]].(map[string]any)
 	eq(t, c["hash"], any(full))
 	eq(t, c["subject"], any("the work"))
-	// a detail that is not text is refused with a message, like any other mistake in the file
+	// a detail that is not text is left out, and the item is shown: a mistake in one item does not hide the page
 	st["facts"] = []any{[]any{"y", "x", 5}}
 	writeFile(t, e.demoSrc(), encodeJSON(d))
-	if _, err := load(e.demoSrc()); err == nil || !strings.Contains(err.Error(), "detail") {
-		t.Errorf("a detail that is not text was accepted: %v", err)
+	got, err := load(e.demoSrc())
+	if err != nil {
+		t.Fatalf("a detail that is not text broke the page: %v", err)
 	}
+	eq(t, len(got["stages"].([]any)[0].(map[string]any)["facts"].([]any)[0].([]any)), 2, "the item without the detail")
 }
 
 // A feature whose sessions never worked in a repository has no Git tab.
