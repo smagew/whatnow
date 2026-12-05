@@ -30,7 +30,6 @@ const (
 	unstickMs = 10000                 // ms a message may wait for a session that cannot be woken
 	maxBody   = 16 * 1024
 	agentsTTL = 8 * time.Second
-	trackText = "Please track the work of this session in the whatnow dashboard as a feature. Read ~/.claude/skills/whatnow/SKILL.md and SCHEMA.md, then write a feature.json (short slug) from what we have discussed and decided: the phases of the plan as stages (plan items; facts only for what was really done and verified, with evidence; deployment, tests and review as stages or items of the plan, only if the work really has them), and the open items as blockers with \"who\" set. Write the content in the language we work in. Then run " + cliPath + " render --index and tell me the slug."
 )
 
 var (
@@ -697,6 +696,53 @@ func tellSession(sid string, text string) (int, any) {
 	return 200, map[string]any{"ok": true, "entry": publicOf(entry)}
 }
 
+// trackSession is "Track as work" on a session. The dashboard opens the page of the work itself and links the session
+// to it at once, then asks the session to write the plan into that page. Before, the session was asked to make a
+// page of its own, and the link depended on how it wrote the file: a session that wrote it with a shell command
+// ("cat > feature.json") and rendered it through a variable ("$W render") was never linked, and its work showed
+// with no session, no chat and no terminal.
+func trackSession(sid string) (int, any) {
+	if !sidRe.MatchString(sid) {
+		return 400, map[string]any{"error": "bad session"}
+	}
+	slug := featureOf(sid)
+	if slug == "" || !isFile(filepath.Join(featuresDir(), slug, "feature.json")) {
+		root := ""
+		if s := findSession(sid); s != nil {
+			root = s.Cwd
+		}
+		if info := transcriptInfo(sid); info != nil && info.Root != "" && root == "" {
+			root = info.Root
+		}
+		if root == "" {
+			root = home()
+		}
+		task := ""
+		if info := transcriptInfo(sid); info != nil {
+			task = info.First
+		}
+		var err error
+		if slug, err = openWork(root, task); err != nil {
+			return 500, map[string]any{"error": "could not open the page of the work: " + err.Error()}
+		}
+		if err := bind(sid, slug); err != nil {
+			return 500, map[string]any{"error": "could not link the session to its page: " + err.Error()}
+		}
+	}
+	file := filepath.Join(featuresDir(), slug, "feature.json")
+	text := "This session now has a page on the whatnow dashboard, and it is linked to it: " + file + " (slug \"" + slug + "\"). " +
+		"Rewrite that file with the Write tool from what we have discussed and decided, in the language we work in, keeping its \"projects\" " +
+		"(add the projects this work touches): a title, the phases of the plan as stages (plan items; facts only for what was really done and " +
+		"verified, with evidence), and the open items as blockers with \"who\" set. The shape is in " +
+		filepath.Join(filepath.Dir(expandUser(cliPath)), "SCHEMA.md") + ". Then run " + cliPath + " render " + file + ". You may edit that file and run " +
+		cliPath + " without asking."
+	code, res := tellSession(sid, text)
+	if m, ok := res.(map[string]any); ok {
+		m["feature"] = slug
+	}
+	return code, res
+}
+
 // chat is the recent conversation of one session for the chat window: what the user typed in the terminal ('u'),
 // what was sent from the page ('me', with its delivery state) and what Claude answered ('a').
 func chat(sid string) map[string]any {
@@ -798,7 +844,7 @@ func act(body map[string]any) (int, any) {
 	text, _ := body["text"].(string)
 	switch action {
 	case "track":
-		return tellSession(sid, trackText)
+		return trackSession(sid)
 	case "compact": // the context of a session is full: /compact with what to keep
 		return compactSession(sid, text)
 	case "clear": // /clear, then the session goes on from the page of its work

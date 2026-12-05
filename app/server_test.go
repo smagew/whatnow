@@ -587,13 +587,40 @@ func TestTellAnOpenSession(t *testing.T) {
 	eq(t, code, 400)
 }
 
-func TestTrackAsksTheSessionToCreateAFeature(t *testing.T) {
-	withSessionsTab(t)
+// "Track as work": the dashboard opens the page and links the session itself, before the session writes anything;
+// the session is asked to fill that page. (The session www-a7 wrote its own page with "cat >" and rendered it as
+// "$W render": it was never linked, and its work had no session, chat or terminal.)
+func TestTrackOpensThePageAndLinksTheSession(t *testing.T) {
+	e := withSessionsTab(t)
 	code, obj := act2(t, map[string]any{"action": "track", "session": "77777777-aaaa"})
 	eq(t, fmt.Sprint(code, entryOf(t, obj)["route"]), fmt.Sprint(200, "active"))
+	slug, _ := obj["feature"].(string)
+	if slug == "" || !isFile(filepath.Join(e.feats, slug, "feature.json")) {
+		t.Fatalf("no page was opened: %v", obj)
+	}
+	eq(t, featureOf("77777777-aaaa"), slug, "the session is linked at once")
 	text := formatMessage(inboxEntries()[0])
-	contains(t, text, "feature.json")
-	contains(t, text, "render --index") // Python: "render.py --index"
+	contains(t, text, filepath.Join(e.feats, slug, "feature.json"), "the session is told which file is its page")
+	// asked again: the same page, not a second one
+	_, obj = act2(t, map[string]any{"action": "track", "session": "77777777-aaaa"})
+	eq(t, obj["feature"], any(slug), "the same page")
+}
+
+// A session that writes or renders its page with a shell command of its own is linked to it too.
+func TestAPageWrittenByAShellCommandLinksTheSession(t *testing.T) {
+	e := withDemo(t)
+	page := filepath.Join(e.feats, "demo-feature", "feature.json")
+	for i, cmd := range []string{
+		"mkdir -p x && cat > " + page + " <<'EOF'\n{}\nEOF",
+		"W=~/.claude/skills/whatnow/whatnow; $W render " + page + " 2>&1 | tail -2",
+		"python3 make.py | tee " + page,
+	} {
+		sid := fmt.Sprintf("9999999%d-cccc", i)
+		autoBind(sid, "Bash", map[string]any{"command": cmd})
+		eq(t, featureOf(sid), "demo-feature", cmd)
+	}
+	autoBind("99999990-dddd", "Bash", map[string]any{"command": "cat " + page + " | head"})
+	eq(t, featureOf("99999990-dddd"), "", "reading the page does not link")
 }
 
 func TestTellAClosedSessionResumesItInBackground(t *testing.T) {

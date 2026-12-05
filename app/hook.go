@@ -31,21 +31,23 @@ const (
 )
 
 var (
-	commitRe   = regexp.MustCompile(`(?:^|[;&|(\s])git\s+(?:-C\s+\S+\s+)?commit\b`)
-	pushRe     = regexp.MustCompile(`(?:^|[;&|(\s])git\s+(?:-C\s+\S+\s+)?push\b`)
-	testRe     = regexp.MustCompile(`\b(phpunit|pytest|unittest|jest|vitest|go test|cargo test|npm (?:run )?test|yarn test|pnpm test|mvn test|gradle test)\b`)
-	partSplit  = regexp.MustCompile(`[;&|\n]+`)
-	envAssign  = regexp.MustCompile(`^\w+=`)
-	msgFlag    = regexp.MustCompile(`-m\s+(?:"([^"]*)"|'([^']*)')`)
-	heredoc    = regexp.MustCompile(`(?s)<<-?\s*'?(\w+)'?\s*\n(.*?)\n`)
-	exitCode   = regexp.MustCompile(`^Exit code (\d+)`)
-	ranRe      = regexp.MustCompile(`Ran (\d+) tests?`)
-	failsRe    = regexp.MustCompile(`(?:failures|errors)=(\d+)`)
-	okLine     = regexp.MustCompile(`(?m)^OK\b`)
-	okCount    = regexp.MustCompile(`OK \((\d+) tests?`)
-	phpunitRe  = regexp.MustCompile(`Tests:\s*(\d+)(?:,\s*Assertions:\s*\d+)?(?:,\s*Failures:\s*(\d+))?`)
-	badRe      = regexp.MustCompile(`\b(\d+) (?:failed\b|errors? in \d)`)
-	passedRe   = regexp.MustCompile(`(\d+) passed`)
+	commitRe  = regexp.MustCompile(`(?:^|[;&|(\s])git\s+(?:-C\s+\S+\s+)?commit\b`)
+	pushRe    = regexp.MustCompile(`(?:^|[;&|(\s])git\s+(?:-C\s+\S+\s+)?push\b`)
+	testRe    = regexp.MustCompile(`\b(phpunit|pytest|unittest|jest|vitest|go test|cargo test|npm (?:run )?test|yarn test|pnpm test|mvn test|gradle test)\b`)
+	partSplit = regexp.MustCompile(`[;&|\n]+`)
+	envAssign = regexp.MustCompile(`^\w+=`)
+	msgFlag   = regexp.MustCompile(`-m\s+(?:"([^"]*)"|'([^']*)')`)
+	heredoc   = regexp.MustCompile(`(?s)<<-?\s*'?(\w+)'?\s*\n(.*?)\n`)
+	exitCode  = regexp.MustCompile(`^Exit code (\d+)`)
+	ranRe     = regexp.MustCompile(`Ran (\d+) tests?`)
+	failsRe   = regexp.MustCompile(`(?:failures|errors)=(\d+)`)
+	okLine    = regexp.MustCompile(`(?m)^OK\b`)
+	okCount   = regexp.MustCompile(`OK \((\d+) tests?`)
+	phpunitRe = regexp.MustCompile(`Tests:\s*(\d+)(?:,\s*Assertions:\s*\d+)?(?:,\s*Failures:\s*(\d+))?`)
+	badRe     = regexp.MustCompile(`\b(\d+) (?:failed\b|errors? in \d)`)
+	passedRe  = regexp.MustCompile(`(\d+) passed`)
+	// the page as the target of a redirection, of tee, or as the argument of a render run through a variable
+	writesPage = regexp.MustCompile(`(?:>>?|\btee(?:\s+-a)?|\brender)\s+("?[^\s|;&"]*/feature\.json"?)`)
 	skillCmdRe = regexp.MustCompile(`(?:render|inbox)\.py([^|;&\n]*)|whatnow (?:render|inbox)([^|;&\n]*)`)
 	notARun    = setOf("pip", "pip3", "pipx", "brew", "apt", "apt-get", "git", "grep", "egrep", "rg", "ag", "cat", "bat", "ls",
 		"find", "fd", "echo", "printf", "head", "tail", "less", "sed", "awk", "wc", "which", "type", "man",
@@ -351,8 +353,14 @@ func autoBind(sid string, tool string, input any) {
 	case writeTools[tool]:
 		texts = []string{str(in, "file_path"), str(in, "notebook_path")}
 	case tool == "Bash": // only the arguments of render / inbox count, not a path elsewhere in the command
-		for _, m := range skillCmdRe.FindAllStringSubmatch(str(in, "command"), -1) {
+		cmd := str(in, "command")
+		for _, m := range skillCmdRe.FindAllStringSubmatch(cmd, -1) {
 			texts = append(texts, m[1]+m[2])
+		}
+		// a page written or rendered another way: "cat > …/feature.json", "tee", "$W render …" (the program in a
+		// variable). It has to name the page itself, so that a command that only reads the folder does not count.
+		for _, m := range writesPage.FindAllStringSubmatch(cmd, -1) {
+			texts = append(texts, strings.Trim(m[1], `"'`))
 		}
 	default:
 		return
