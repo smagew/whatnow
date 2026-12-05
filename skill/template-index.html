@@ -63,7 +63,7 @@ html.mo-off .cdot.pulse,html.mo-off .lv.work i{animation:none}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}.tabs button:focus-visible{outline:3px solid #7ab8ff}
 .tabs .n{font-size:12px;background:#ffffff26;border-radius:99px;padding:0 7px;margin-left:6px}.tabs button[aria-selected=true] .n{background:#dfe5e1}
 header{padding-bottom:0}
-.fl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}
+.fl{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;align-items:center}.sq{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:0 0 12px;color:var(--mut);max-width:720px}.sq:focus-within{border-color:var(--live);box-shadow:0 0 0 3px #1f5fd022}.sq input{all:unset;flex:1;min-width:0;padding:8px 0;font-size:14px;color:var(--ink)}.sq input::placeholder{color:#7a8a81}.sq .sqn{font-size:12.5px;white-space:nowrap}mark.sqm{background:#f3c54a66;color:inherit;border-radius:2px}
 .fl button{all:unset;cursor:pointer;padding:3px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:13px}
 .fl button[aria-pressed=true]{background:var(--side);color:#fff;border-color:var(--side)}.fl button:focus-visible{outline:3px solid #2a8cff}
 .fl .sp{flex:1}.fl .hint{font-size:13px;color:var(--mut)}
@@ -168,7 +168,7 @@ ol.sva>li.sx{grid-template-columns:22px 170px 150px 200px 86px minmax(0,1fr) 70p
 <header><div class="hd"><span class="conn" id="connbox" hidden><span class="cdot pulse" id="cdot"></span><span id="conn"></span></span><h1>Work with Claude</h1><p class="sub" id="sub"></p><div class="tabs" role="tablist" id="tabs" hidden><button role="tab" id="tS" aria-selected="false">Sessions<span class="n" id="nS"></span></button><button role="tab" id="tF" aria-selected="true">Work<span class="n" id="nF"></span></button><button role="tab" id="tV" aria-selected="false">Favorites<span class="n" id="nV"></span></button></div></div></header>
 <main>
 <div id="mock"></div><div id="broken"></div>
-<div id="pS" hidden><div class="fl" id="fl"></div><div id="sess"></div></div>
+<div id="pS" hidden><label class="sq"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="sq" type="search" placeholder="Find a session: its name, id, folder, work, or words of its messages" aria-label="Find a session" autocomplete="off" spellcheck="false"><span class="sqn" id="sqn"></span></label><div class="fl" id="fl"></div><div id="sess"></div></div>
 <div id="pV" hidden><div id="fav"></div></div>
 <div id="pF">
 <p class="legend" id="legend" hidden><b>The stages of each plan, left to right:</b><span><i class="k ok"></i>done</span><span><i class="k part"></i>in progress</span><span><i class="k bad"></i>open problem</span><span><i class="k no"></i>not started</span><span>the percent is the share of the plan that is done; hover a stage for details</span></p>
@@ -293,8 +293,16 @@ function sItem(s,D){var big=(SF.form&&SF.form.id===s.id)||SF.menu===s.id||SF.att
  return '<li class="s sx st-'+st+'" data-id="'+esc(s.id)+'">'+starBtn('s:'+s.id)+'<span class="n">'+sName(s)+'</span>'+sPill(s)+'<span class="w">'+sWork(s,D)+'</span>'+'<span class="cx">'+(s.ctx&&window.wnCtx?window.wnCtx.meter(s.ctx):'')+'</span>'+'<span class="said">'+sSaid(s)+'</span><span class="when">'+agoL(s.t)+'</span>'+sBtns(s)+'</li>';}
 function paintSessions(D,rows,keys,by){var h;
  h=keys.map(function(k){var it=by[k].sort(function(a,b){return rankS(a)-rankS(b)||b.t-a.t});return '<h2 class="sg">'+esc(k)+' <small>'+it.length+' session'+(it.length>1?'s':'')+'</small></h2><ol class="sva">'+it.map(function(s){return sItem(s,D)}).join('')+'</ol>'}).join('');
- $('sess').innerHTML=h||'<div class="welcome"><b>No sessions</b>Nothing matches these filters.</div>'}
-function paintS(D){if(!D.live)return;var all=D.sessions||[];var vis=all.filter(function(s){return (SF.t!=='open'?inRange(s.t,SF.t):s.state!=='closed')&&(SF.showHidden||!s.hidden)});
+ $('sess').innerHTML=h||(sqWords().length?'<div class="welcome"><b>No session found</b>No session of any time has these words in its name, id, folder, work or messages.</div>':'<div class="welcome"><b>No sessions</b>Nothing matches these filters.</div>')}
+// Finding a session by words: its name, its id, its folder and project, the work it is linked to (its name and
+// slug), what it does now, its first message and the last ones. Every word has to be found. A search looks at all
+// the sessions known, of any time and hidden ones too: the point is to find one, not to look at a period.
+var SQ='';try{SQ=sessionStorage.getItem('wn-sq')||''}catch(e){}
+function sqText(s,D){var f=(D.features||[]).filter(function(x){return x.id===s.feature})[0];return [s.name,s.id,s.project,s.cwd,s.branch,s.feature,f&&f.name,s.what,s.first,s.lastU,s.lastA].filter(Boolean).join(' \n ').toLowerCase()}
+function sqWords(){return SQ.toLowerCase().split(/\s+/).filter(Boolean)}
+function paintS(D){if(!D.live)return;var all=D.sessions||[],qw=sqWords();
+ var vis=qw.length?all.filter(function(s){var t=sqText(s,D);return qw.every(function(w){return t.indexOf(w)>=0})}):all.filter(function(s){return (SF.t!=='open'?inRange(s.t,SF.t):s.state!=='closed')&&(SF.showHidden||!s.hidden)});
+ if($('sqn'))$('sqn').textContent=qw.length?vis.length+' found, of any time':'';
  var rows=vis.filter(function(s){return SF.f==='all'||(SF.f==='wait'&&rankS(s)===0)||(SF.f==='busy'&&(s.state==='work'||s.state==='bg'))||(SF.f==='feat'&&s.feature)||(SF.f==='nofeat'&&!s.feature)});
  var by={};rows.forEach(function(s){(by[s.group]=by[s.group]||[]).push(s)});
  var top=function(k){return Math.min.apply(0,by[k].map(rankS))},late=function(k){return Math.max.apply(0,by[k].map(function(s){return s.t}))};
@@ -304,6 +312,8 @@ function paintS(D){if(!D.live)return;var all=D.sessions||[];var vis=all.filter(f
  $('fl').innerHTML='<span class="flr">'+[['all','All'],['wait','Waiting for you'],['busy','Working now'],['feat','Linked to work']].concat([['nofeat','Without work']]).map(function(f){return '<button type="button" data-f="'+f[0]+'" aria-pressed="'+(SF.f===f[0])+'">'+f[1]+'</button>'}).join('')+'<span class="sp"></span>'+(nh?'<button type="button" data-f="hidden" aria-pressed="'+SF.showHidden+'">Hidden: '+nh+'</button>':'')+'<span class="hint">Grouped by project, what waits for you first</span>'+'</span><span class="flr tr"><span class="lb">Last active</span>'+[['open','Open now']].concat(TR.slice(1)).map(function(x){return '<button type="button" data-t="'+x[0]+'" aria-pressed="'+(SF.t===x[0])+'">'+x[1]+'</button>'}).join('')+'</span>';
  var ta=document.activeElement&&document.activeElement.id==='stext';
  paintSessions(D,rows,keys,by);if(ta){var x0=$('stext');if(x0){x0.focus();x0.setSelectionRange(x0.value.length,x0.value.length)}}if(D.live)$('sub').textContent=nv+' session'+(nv===1?'':'s')+' open, '+waitN+' waiting for you, '+work+' working now.';}
+if($('sq')){$('sq').value=SQ;var sqT=0;$('sq').addEventListener('input',function(){SQ=$('sq').value;try{sessionStorage.setItem('wn-sq',SQ)}catch(e){}clearTimeout(sqT);sqT=setTimeout(function(){paintS(window.IDX_DATA)},120)});
+ $('sq').addEventListener('keydown',function(e){if(e.key==='Escape'&&$('sq').value){e.preventDefault();$('sq').value='';SQ='';try{sessionStorage.removeItem('wn-sq')}catch(x){}paintS(window.IDX_DATA)}})}
 $('fl').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.t){SF.t=b.dataset.t;paintS(window.IDX_DATA);return}if(b.dataset.f==='hidden')SF.showHidden=!SF.showHidden;else SF.f=b.dataset.f;paintS(window.IDX_DATA)});
 // A text that is typed and not sent yet is kept (in this browser), per field: going to another page and back, or
 // closing the app, must not lose it. It is dropped when the text is sent.

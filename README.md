@@ -63,7 +63,7 @@ code (a git worktree, so two sessions never overwrite each other's files). Its p
 ![New work](docs/img/newwork.png)
 
 ### Every session in one list
-**Sessions** is a table of your Claude Code sessions, grouped by project, what waits for you first: its state, its
+**Sessions** is a table of your Claude Code sessions, with a field to find one by words (its name, id, folder, work, or the words of its first and last messages, of any time), grouped by project, what waits for you first: its state, its
 work, what Claude last said, when, and buttons to write to it or open its terminal. Filters: waiting for you, working,
 linked to a work, *without work*; and when it was last active (open now, today, yesterday, 7, 14 or 30 days), which
 brings back closed sessions too, to resume them.
