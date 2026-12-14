@@ -2,7 +2,7 @@
    one click away. Served by the server as /side.js and loaded by both pages; a page opened as a file has no bar. */
 (function(){
 if(window.wnSide)return;
-var CSS="body{--sw:0px}body.sb{--sw:256px;padding-left:var(--sw)}body.sb.sm{--sw:54px}body.sb .back{display:none}"+
+var CSS="body{--sw:0px}body.sb{--sw:var(--swu,256px);padding-left:var(--sw)}body.sb.sm{--sw:54px}body.sb .back{display:none}"+
 ".wns{position:fixed;z-index:35;left:0;top:0;bottom:0;width:var(--sw);box-sizing:border-box;background:#0f1b16;color:#cfe3d8;overflow-y:auto;padding:10px 8px 20px;font:13px/1.3 Geologica,system-ui,sans-serif;box-shadow:inset -1px 0 0 #ffffff14}"+
 ".wns a{text-decoration:none;color:#dfe9e3;border-radius:9px}.wns a:focus-visible,.wns button:focus-visible{outline:3px solid #7ab8ff;outline-offset:-2px}"+
 ".wns .wtop{display:flex;align-items:center;margin:0 4px 6px 8px;min-height:26px;font-weight:600;color:#fff;font-size:14px}"+
@@ -62,8 +62,22 @@ CSS+=".wns .wgh{gap:6px;margin-right:2px}.wns .wgh span{flex:none}.wns .wq{flex:
  ".wns .wpl{all:unset;box-sizing:border-box;cursor:pointer;display:block;max-width:100%;padding:7px 9px 0 27px;height:21px;line-height:14px;font-family:inherit;font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:#7d8c84;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wns .wpl:hover{color:#d3dcd7}.wns .wpr.one+.wr a.wf{padding-top:2px}.wns .wpr.one+.wr .wk{top:1px}.wns .wpr{display:flex;align-items:center;flex:none;min-width:0}.wns .wpr .wph{flex:1;width:auto;min-width:0;padding-right:4px}.wns .wpr .wpl{flex:1;min-width:0}.wns .wpa{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:22px;height:22px;margin-right:4px;border-radius:6px;display:grid;place-items:center;font-size:15px;line-height:1;color:#7d8c84}.wns .wpr.one .wpa{margin-top:5px;height:18px}.wns .wpa:hover{background:#ffffff1c;color:#fff}.wns .wpa:focus-visible{outline:2px solid #7ab8ff;outline-offset:-2px}body.sm .wns .wpr{display:none}"+
  ".wns.wbp a.wf span{white-space:normal;display:block;max-height:2.8em;overflow:hidden}.wns.wbp a.wf span bdi{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.wns.wbp a.wf{align-items:start;align-content:start;grid-auto-rows:min-content}.wns.wbp .wr{flex:none}.wns.wbp a.wf i{margin-top:5px}.wns.wbp a.wf.wqt span{color:#93a39a}.wns.wbp a.wf.wqt[aria-current] span{color:#fff}.wns.wbp a.wf small b{font-weight:600;color:#f3c54a}.wns.wbp a.wf small b.perm{color:#ff8b80}.wns.wbp a.wf small b.wk2{color:#5fd39a}.wns mark{background:#f3c54a55;color:inherit;border-radius:2px}"+
  ".wns .wph,.wns .wpl,.wns .wkids,.wns .wnone{flex:none}body.sm .wns .wph,body.sm .wns .wpl,body.sm .wns .wq{display:none}body.sm .wns .wkids{margin:0;padding:0;border:0;max-height:none!important;overflow:visible}";
+// The width of the bar: dragged at its right edge, between 200 and 440 px, kept in this browser; a double click
+// puts it back to 256. The pages lay out by --sw, so they follow it.
+var BW0=256,BWMIN=200,BWMAX=440;
+function bwSet(w,keep){w=Math.round(Math.max(BWMIN,Math.min(BWMAX,w)));document.documentElement.style.setProperty('--swu',w+'px');if(keep)try{if(w===BW0)localStorage.removeItem('wn-bar-w');else localStorage.setItem('wn-bar-w',w)}catch(e){}return w}
+try{var bw=+localStorage.getItem('wn-bar-w');if(bw)bwSet(bw)}catch(e){}
+CSS+=".wnrz{position:fixed;z-index:36;top:0;bottom:0;left:calc(var(--sw) - 4px);width:8px;cursor:col-resize;touch-action:none}.wnrz::after{content:'';position:absolute;top:0;bottom:0;left:3px;width:2px;background:transparent;transition:background .15s}.wnrz:hover::after,.wnrz.on::after{background:#7ab8ff}body.sm .wnrz,body:not(.sb) .wnrz{display:none}body.wnrzing,body.wnrzing *{cursor:col-resize!important;user-select:none!important}";
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 var el=document.createElement('nav');el.className='wns';el.setAttribute('aria-label','Sessions and work');document.body.insertBefore(el,document.body.firstChild);
+(function(){var h=document.createElement('div');h.className='wnrz';h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');h.setAttribute('aria-label','Width of the bar');h.title='Drag to make the bar wider or narrower. Double click: the usual width.';h.tabIndex=0;document.body.appendChild(h);
+ function cur(){return el.getBoundingClientRect().width||BW0}
+ h.addEventListener('pointerdown',function(e){if(e.button)return;e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('on');document.body.classList.add('wnrzing');var x0=e.clientX,w0=cur();
+  function mv(ev){bwSet(w0+ev.clientX-x0)}
+  function up(ev){h.releasePointerCapture(ev.pointerId);h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.classList.remove('on');document.body.classList.remove('wnrzing');bwSet(cur(),true);window.dispatchEvent(new Event('resize'))}
+  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+ h.addEventListener('dblclick',function(){bwSet(BW0,true);window.dispatchEvent(new Event('resize'))});
+ h.addEventListener('keydown',function(e){var d=e.key==='ArrowLeft'?-16:e.key==='ArrowRight'?16:0;if(!d)return;e.preventDefault();bwSet(cur()+d,true);window.dispatchEvent(new Event('resize'))})})();
 var STX={work:'working',bg:'background task running',wait:'waits for you',idle:'session open'},GRP=['Favorites','Active now','Other','Finished'];
 var small=false,data=window.WN_SIDE||null,key='',title=document.title,first=true;
 try{small=localStorage.getItem('wn-side')==='sm'}catch(e){}
@@ -128,7 +142,7 @@ var cur=here(),tab=cur?'':(window.WN_TAB||''),f=data.features||[],asks=0;
     (BYP?(say(x,perm,fresh)?'<small>'+say(x,perm,fresh)+'</small>':''):'<small>'+sub+(x.waiting?' · '+x.waiting+' item'+(x.waiting>1?'s':'')+' for you':'')+'</small>')+'</a><button type="button" class="wk" data-k="'+esc(x.id)+'" aria-haspopup="menu" aria-expanded="false" aria-label="More for '+esc(x.name)+'" title="More">⋮</button></div>'};
  h+='<div class="wgh"><span>'+(BYP?'Projects':'Work')+'</span>'+(BYP?'<label class="wq"><input type="text" data-q="*" value="'+esc(Q)+'" placeholder="Find" aria-label="Find a work by words" autocomplete="off" spellcheck="false">'+(Q?'<button type="button" data-qx="*" aria-label="Clear" title="Clear">×</button>':'')+'</label>':'')+'<button type="button" data-gr="1" aria-pressed="'+BYP+'" aria-label="Group the work by project" title="'+(BYP?'The work is grouped by project. Click to list it all together, the active first.':'The work is listed together, the active first. Click to group it by project.')+'">'+IC.fold+'</button></div>';
  if(BYP){var ps=[];f.forEach(function(x){var p=x.project||'no project';if(ps.indexOf(p)<0)ps.push(p)});ps.sort(function(a,b){return a.toLowerCase()<b.toLowerCase()?-1:1});
-  var qw=words(Q),sig=f.map(function(x){return x.id}).join(',')+'|'+innerHeight+'|'+small+'|'+JSON.stringify(FOLD);if(sig!==SIG){SIG=sig;AF={};LIM=false}
+  var qw=words(Q),sig=f.map(function(x){return x.id}).join(',')+'|'+innerHeight+'|'+Math.round(el.getBoundingClientRect().width)+'|'+small+'|'+JSON.stringify(FOLD);if(sig!==SIG){SIG=sig;AF={};LIM=false}
   var shown=0,cand=[];
   h+=ps.map(function(p){var all=f.filter(function(x){return (x.project||'no project')===p}).sort(function(a,b){return liveW(b)-liveW(a)||(a.days||0)-(b.days||0)||(a.name.toLowerCase()<b.name.toLowerCase()?-1:1)}),l=qw.length?all.filter(function(x){return hit(x,qw)}):all;if(!l.length)return '';
    var act=activeP(all,cur);if(act)delete AF[p];
