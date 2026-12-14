@@ -48,3 +48,5 @@ func parentGone(ppid int) bool { return exeOf(ppid) == "" }
 func readUsage() (map[int]float64, map[int]int64, map[int][]int) {
 	return map[int]float64{}, map[int]int64{}, map[int][]int{}
 }
+
+func termProc(pid int) error { return errString("not on Windows") }

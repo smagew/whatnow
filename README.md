@@ -63,7 +63,7 @@ code (a git worktree, so two sessions never overwrite each other's files). Its p
 ![New work](docs/img/newwork.png)
 
 ### Every session in one list
-**Sessions** is a table of your Claude Code sessions, with a field to find one by words (its name, id, folder, work, or the words of its first and last messages, of any time), grouped by project, what waits for you first: its state, its
+**Sessions** is a table of your Claude Code sessions. Each row says what its process takes: *working*, *looked at* (a window of it is open), *asleep, no memory*, or *hangs 5 h · 220 MB*: silent for two hours and more while nobody looks at it (a background session with no window, or one opened in a terminal that Herdr or tmux keeps after its window was closed). **Sleep** stops the process of such a session; the session and its conversation stay, and a message or Connect continues it. Nothing is put to sleep by itself. It is with a field to find one by words (its name, id, folder, work, or the words of its first and last messages, of any time), grouped by project, what waits for you first: its state, its
 work, what Claude last said, when, and buttons to write to it or open its terminal. Filters: waiting for you, working,
 linked to a work, *without work*; and when it was last active (open now, today, yesterday, 7, 14 or 30 days), which
 brings back closed sessions too, to resume them.

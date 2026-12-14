@@ -139,7 +139,11 @@ type session struct {
 	LastU   *string `json:"lastU,omitempty"`
 	LastA   *string `json:"lastA,omitempty"`
 	Use     any     `json:"use,omitempty"` // what its process and the processes under it take: {cpu, ram, procs}
-	Ctx     any     `json:"ctx,omitempty"` // how full its context is: {used, window, model}
+	// who looks at it (see idle.go): a "claude attach" of it runs; the program that keeps its terminal (herdr, tmux)
+	Watched bool   `json:"watched,omitempty"`
+	Held    string `json:"held,omitempty"`
+	Kind    string `json:"kind,omitempty"` // background or interactive, for a session with a process
+	Ctx     any    `json:"ctx,omitempty"`  // how full its context is: {used, window, model}
 }
 
 func (s *session) feature() string { f, _ := s.Feature.(string); return f }
@@ -249,6 +253,10 @@ func readSessions(now int64, includeClosed, withHidden, details bool) []*session
 	for _, r := range out {
 		r.Hidden = hid[r.ID]
 		r.Use = usageOf(ag[r.ID])
+		if a := ag[r.ID]; a != nil && num(a["pid"]) > 0 {
+			r.Watched, r.Held = lifeOf(a)
+			r.Kind = str(a, "kind")
+		}
 		switch {
 		case strings.TrimRight(r.Cwd, "/") == homeDir:
 			r.Group = "~ home"
@@ -845,6 +853,8 @@ func act(body map[string]any) (int, any) {
 	switch action {
 	case "track":
 		return trackSession(sid)
+	case "sleep": // a session that hangs: its process stops, the session stays (see idle.go)
+		return sleepSession(sid)
 	case "compact": // the context of a session is full: /compact with what to keep
 		return compactSession(sid, text)
 	case "clear": // /clear, then the session goes on from the page of its work

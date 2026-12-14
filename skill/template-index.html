@@ -162,13 +162,13 @@ ol.sva .w{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 ol.sva .said{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 ol.sva .when{text-align:right}
 ol.sva>li.s:not(.sx){grid-column:1/-1}
-ol.sva>li.sx{grid-template-columns:22px 170px 150px 200px 86px minmax(0,1fr) 70px auto}
+ol.sva>li.sx{grid-template-columns:22px 170px 150px 200px 86px minmax(0,1fr) 150px 70px auto}.sx .lf{font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}.sx .lf b{font-weight:500}.sx .lf.hang{color:#7a5200}.sx .lf.hang b{background:var(--warnb);border-radius:99px;padding:1px 8px;font-weight:600}.sx .lf.zz{color:#8a978f}.sx .sbt button[data-a=sleep]{border-color:#e0b25a;color:#7a5200}.hangs{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--warnb);border:1px solid #ecd27a;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;color:#4a3800;max-width:980px}.hangs b{font-weight:600}.hangs button{all:unset;cursor:pointer;background:#4a3800;color:#fff;font-weight:500;font-size:12.5px;padding:3px 12px;border-radius:99px}.hangs button[disabled]{opacity:.5;cursor:default}.hangs small{color:#7a5200}
 </style>
 <script>window.IDX_DATA=/*__DATA__*/null;</script></head><body>
 <header><div class="hd"><span class="conn" id="connbox" hidden><span class="cdot pulse" id="cdot"></span><span id="conn"></span></span><h1>Work with Claude</h1><p class="sub" id="sub"></p><div class="tabs" role="tablist" id="tabs" hidden><button role="tab" id="tS" aria-selected="false">Sessions<span class="n" id="nS"></span></button><button role="tab" id="tF" aria-selected="true">Work<span class="n" id="nF"></span></button><button role="tab" id="tV" aria-selected="false">Favorites<span class="n" id="nV"></span></button></div></div></header>
 <main>
 <div id="mock"></div><div id="broken"></div>
-<div id="pS" hidden><label class="sq"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="sq" type="search" placeholder="Find a session: its name, id, folder, work, or words of its messages" aria-label="Find a session" autocomplete="off" spellcheck="false"><span class="sqn" id="sqn"></span></label><div class="fl" id="fl"></div><div id="sess"></div></div>
+<div id="pS" hidden><label class="sq"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5 14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input id="sq" type="search" placeholder="Find a session: its name, id, folder, work, or words of its messages" aria-label="Find a session" autocomplete="off" spellcheck="false"><span class="sqn" id="sqn"></span></label><div class="fl" id="fl"></div><div class="hangs" id="hangs" role="status" hidden></div><div id="sess"></div></div>
 <div id="pV" hidden><div id="fav"></div></div>
 <div id="pF">
 <p class="legend" id="legend" hidden><b>The stages of each plan, left to right:</b><span><i class="k ok"></i>done</span><span><i class="k part"></i>in progress</span><span><i class="k bad"></i>open problem</span><span><i class="k no"></i>not started</span><span>the percent is the share of the plan that is done; hover a stage for details</span></p>
@@ -286,12 +286,27 @@ function sessCard(s,D){var open=SF.form&&SF.form.id===s.id,att=SF.attach===s.id,
  return h}
 function sPill(s){var st=stOf(s),bare=isBare(s),p=bare&&st==='wait'?['idle','open']:[st,{work:'working',bg:'background task running',wait:'waiting for you',closed:'closed'}[st]];return '<span class="st '+p[0]+'">'+p[1]+'</span>'}
 function sWork(s,D){return s.feature?'<a class="ftg" href="/f/'+esc(s.feature)+'/">'+esc((D.features.filter(function(f){return f.id===s.feature})[0]||{name:s.feature}).name)+'</a>':'<span class="nowk">no work</span>'}
-function sBtns(s){return '<span class="sbt"><button type="button" class="pri" data-a="ask">Write</button>'+(window.WN_TERM?'<button type="button" data-term="'+esc(s.id)+'">Terminal</button>':'')+'<button type="button" data-a="more" aria-expanded="false" title="More">⋯</button></span>'}
+function sBtns(s){var l=lifeOf(s);return '<span class="sbt">'+(l&&l.hang?'<button type="button" data-a="sleep" title="Stop its process; the session and its conversation stay, and a message or Connect continues it">Sleep</button>':'')+'<button type="button" class="pri" data-a="ask">Write</button>'+(window.WN_TERM?'<button type="button" data-term="'+esc(s.id)+'">Terminal</button>':'')+'<button type="button" data-a="more" aria-expanded="false" title="More">⋯</button></span>'}
 function sName(s){return esc(s.name||s.project||s.id.slice(0,8))}
 function sSaid(s){return s.lastA?esc(s.lastA):s.first?'<i>Started with:</i> '+esc(s.first):''}
+// The life of a session's process. A process that is silent for two hours and that nobody looks at (no window of
+// this dashboard or other "claude attach" of it; for a session opened in a terminal, no window known to be open:
+// its terminal is kept by Herdr or tmux) hangs: it takes memory for nothing, and "Sleep" stops it. A background
+// session without a process sleeps: it takes no memory and wakes on a message.
+var HANG=2*3600000;
+function lifeOf(s){var ram=s.use&&s.use.ram;if(s.state==='closed')return null;
+ if(!s.use)return s.kind||s.bg||s.state==='idle'||s.state==='wait'?{k:'zz',t:'asleep, no memory'}:null;
+ if(s.state==='work'||s.state==='bg')return {k:'',t:ram+' MB'};
+ if(s.watched)return {k:'',t:'looked at · '+ram+' MB'};
+ var q=Date.now()-(+s.t||0);if(q>=HANG&&(s.kind==='background'||s.held))return {k:'hang',t:'<b>hangs '+dur(q)+'</b> · '+ram+' MB',hang:true};
+ return {k:'',t:(s.kind==='background'?'nobody looks':'open')+' · '+ram+' MB'}}
+function dur(ms){var m=Math.round(ms/60000);return m<90?m+' min':m<2880?Math.round(m/60)+' h':Math.round(m/1440)+' d'}
+function lifeCell(s){var l=lifeOf(s);if(!l)return '<span class="lf"></span>';var tip=l.hang?(s.held?'Opened in a terminal that '+s.held+' keeps, maybe with no window; ':'A background session nobody looks at; ')+'silent for '+dur(Date.now()-s.t)+'. Its process takes memory: Sleep stops it, and the session stays.':l.k==='zz'?'No process: it takes no memory. A message wakes it.':'Memory of its process and of everything it started';
+ return '<span class="lf '+l.k+'" title="'+esc(tip)+'">'+l.t+'</span>'}
 function sItem(s,D){var big=(SF.form&&SF.form.id===s.id)||SF.menu===s.id||SF.attach===s.id||SF.sent[s.id]||SF.err[s.id];if(big)return sessCard(s,D);var st=stOf(s);
- return '<li class="s sx st-'+st+'" data-id="'+esc(s.id)+'">'+starBtn('s:'+s.id)+'<span class="n">'+sName(s)+'</span>'+sPill(s)+'<span class="w">'+sWork(s,D)+'</span>'+'<span class="cx">'+(s.ctx&&window.wnCtx?window.wnCtx.meter(s.ctx):'')+'</span>'+'<span class="said">'+sSaid(s)+'</span><span class="when">'+agoL(s.t)+'</span>'+sBtns(s)+'</li>';}
-function paintSessions(D,rows,keys,by){var h;
+ return '<li class="s sx st-'+st+'" data-id="'+esc(s.id)+'">'+starBtn('s:'+s.id)+'<span class="n">'+sName(s)+'</span>'+sPill(s)+'<span class="w">'+sWork(s,D)+'</span>'+'<span class="cx">'+(s.ctx&&window.wnCtx?window.wnCtx.meter(s.ctx):'')+'</span>'+'<span class="said">'+sSaid(s)+'</span>'+lifeCell(s)+'<span class="when">'+agoL(s.t)+'</span>'+sBtns(s)+'</li>';}
+function paintSessions(D,rows,keys,by){var h;var hg=(D.sessions||[]).filter(function(s){var l=lifeOf(s);return l&&l.hang}),mb=hg.reduce(function(n,s){return n+((s.use&&s.use.ram)||0)},0);
+ if($('hangs')){$('hangs').hidden=!hg.length;if(hg.length)$('hangs').innerHTML='<b>'+hg.length+' session'+(hg.length>1?'s hang':' hangs')+', '+mb+' MB.</b> <small>Silent for two hours and more, and nobody looks at them. Sleep stops their processes; the sessions stay and continue on a message.</small><button type="button" id="hangsgo"'+(SF.sleeping?' disabled':'')+'>'+(SF.sleeping?'Putting to sleep…':'Sleep all '+hg.length)+'</button>'}
  h=keys.map(function(k){var it=by[k].sort(function(a,b){return rankS(a)-rankS(b)||b.t-a.t});return '<h2 class="sg">'+esc(k)+' <small>'+it.length+' session'+(it.length>1?'s':'')+'</small></h2><ol class="sva">'+it.map(function(s){return sItem(s,D)}).join('')+'</ol>'}).join('');
  $('sess').innerHTML=h||(sqWords().length?'<div class="welcome"><b>No session found</b>No session of any time has these words in its name, id, folder, work or messages.</div>':'<div class="welcome"><b>No sessions</b>Nothing matches these filters.</div>')}
 // Finding a session by words: its name, its id, its folder and project, the work it is linked to (its name and
@@ -321,11 +336,15 @@ var DRAFT={};try{DRAFT=JSON.parse(localStorage.getItem('wn-draft')||'{}')||{}}ca
 function draft(k,v){if(v===undefined)return DRAFT[k]||'';try{DRAFT=JSON.parse(localStorage.getItem('wn-draft')||'{}')||{}}catch(e){}
  if(v)DRAFT[k]=String(v).slice(0,20000);else delete DRAFT[k];try{localStorage.setItem('wn-draft',JSON.stringify(DRAFT))}catch(e){}}
 $('sess').addEventListener('input',function(e){if(e.target.id==='stext'&&SF.form){SF.form.text=e.target.value;draft('s:'+SF.form.id,e.target.value)}});
+function load2(){fetch('/api/state',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.sessions){window.IDX_DATA.sessions=j.sessions;paintS(window.IDX_DATA)}}).catch(function(){})}
+if($('hangs'))$('hangs').addEventListener('click',function(e){if(!e.target.closest('#hangsgo')||SF.sleeping)return;var l=(window.IDX_DATA.sessions||[]).filter(function(s){var x=lifeOf(s);return x&&x.hang});SF.sleeping=true;paintS(window.IDX_DATA);
+ l.reduce(function(p,s){return p.then(function(){return post({action:'sleep',session:s.id}).catch(function(){})})},Promise.resolve()).then(function(){SF.sleeping=false;setTimeout(load2,600)})});
 $('sess').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.a)return;var li=b.closest('.s'),id=li.dataset.id,a=b.dataset.a,D=window.IDX_DATA;SF.err[id]='';
  if(a==='ask'){SF.form={id:id,text:draft('s:'+id)};paintS(D);var t=$('stext');if(t)t.focus();return}
  if(a==='cancel'){SF.form=null;paintS(D);return}
  if(a==='more'){SF.menu=SF.menu===id?null:id;if(SF.attach===id)SF.attach=null;paintS(D);return}
  if(a==='copy'){var cmd='claude --resume '+id;(navigator.clipboard?navigator.clipboard.writeText(cmd):Promise.reject()).then(function(){SF.copied=id;paintS(D);setTimeout(function(){SF.copied='';paintS(window.IDX_DATA)},1500)}).catch(function(){SF.err[id]='Copy this: '+cmd;paintS(D)});return}
+ if(a==='sleep'){b.disabled=true;b.textContent='…';post({action:'sleep',session:id}).then(function(r){if(!r.ok)SF.err[id]=(r.j&&r.j.error)||'could not put it to sleep';setTimeout(load2,600)}).catch(function(){SF.err[id]='no connection to the server';paintS(window.IDX_DATA)});return}
  if(a==='track'){post({action:'track',session:id}).then(function(r){if(!r.ok)SF.err[id]=(r.j&&r.j.error)||'could not send';else SF.sent[id]=r.j.entry;paintS(window.IDX_DATA)}).catch(function(){SF.err[id]='no connection to the server';paintS(window.IDX_DATA)});return}
  if(a==='attach'){SF.attach=id;paintS(D);return}
  if(a==='attach-x'){SF.attach=null;paintS(D);return}

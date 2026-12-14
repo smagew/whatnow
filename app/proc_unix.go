@@ -46,3 +46,6 @@ func readUsage() (map[int]float64, map[int]int64, map[int][]int) {
 	}
 	return cpu, rss, kids
 }
+
+// termProc sends SIGTERM to a process: the end a closing terminal gives it.
+func termProc(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) }
