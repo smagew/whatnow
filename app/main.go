@@ -24,6 +24,10 @@ import (
 
 var webFS = whatnow.Web
 
+// built: the commit this program was built from (install.sh sets it). install.sh asks it with "whatnow version" and
+// does not put an older build over a newer one.
+var built = ""
+
 func main() {
 	if len(os.Args) > 1 {
 		switch os.Args[1] {
@@ -59,6 +63,9 @@ func main() {
 			os.Exit(runHooks(os.Args[2:]))
 		case "autostart":
 			os.Exit(runAutostart(os.Args[2:]))
+		case "version":
+			fmt.Println(built)
+			return
 		case "-h", "--help", "help":
 			fmt.Println(usage)
 			return

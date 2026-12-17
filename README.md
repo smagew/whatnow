@@ -108,6 +108,10 @@ notifications and screen recording after each update. `--sign-setup` makes a cer
 login keychain ("whatnow local signing"; nothing leaves the computer), and `--app` signs every build with it, so what
 you allowed stays allowed. To undo, delete it in Keychain Access. `WHATNOW_SIGN_ID` names another identity to use.
 
+`install.sh` never puts an older build over a newer one: the program knows the commit it was built from
+(`whatnow version`), and when the folder you run it in is behind that commit (an old clone that was not pulled), it
+stops and installs nothing. `git pull` there, or add `--force` if you really mean to go back.
+
 Then ask Claude to start a dashboard for a big piece of work (the `whatnow` skill does this). It writes
 `~/.whatnow/features/<name>/feature.json` and builds the pages. Open them:
 

@@ -36,6 +36,25 @@ EOF
   echo "(The first signing may ask to let codesign use the key: choose Always Allow.)"
   exit 0
 fi
+FORCE=""; for a in "$@"; do [ "$a" = "--force" ] && FORCE=1; done
+# Never an older build over a newer one: the installed program knows the commit it was built from, and when this
+# folder's commit is older (an earlier checkout that was not pulled), nothing is installed.
+NEW="$(git -C "$HERE" rev-parse HEAD 2>/dev/null || true)"
+OLD="$("$DEST/whatnow" version 2>/dev/null || true)"
+if [ -z "$FORCE" ] && [ -n "$NEW" ] && [ -n "$OLD" ] && [ "$NEW" != "$OLD" ]; then
+  if ! git -C "$HERE" cat-file -e "$OLD^{commit}" 2>/dev/null; then
+    echo "The installed whatnow is built from $OLD, a commit this folder does not have (most likely a newer one)." >&2
+    echo "Update this folder (git pull) and run again, or ./install.sh --force to install it anyway." >&2
+    exit 1
+  fi
+  if git -C "$HERE" merge-base --is-ancestor "$NEW" "$OLD"; then
+    echo "This folder ($(echo "$NEW" | cut -c1-7)) is older than the installed whatnow ($(echo "$OLD" | cut -c1-7)):" >&2
+    echo "nothing installed. Update it (git pull) and run again, or ./install.sh --force to install it anyway." >&2
+    exit 1
+  fi
+fi
+LDX="-X main.built=$NEW"
+
 mkdir -p "$DEST/examples"
 find "$HERE/skill" -maxdepth 1 -type f -exec cp {} "$DEST"/ \;
 rm -f "$DEST"/*.py; rm -rf "$DEST/__pycache__"   # the earlier Python version
@@ -53,15 +72,15 @@ TMP="$DEST/.new-$EXE"
 case "$(uname -s)" in
   Darwin)
     CGO_LDFLAGS="-framework UniformTypeIdentifiers -mmacosx-version-min=10.13" \
-      go build -tags desktop,production -ldflags "-s -w" -o "$TMP" ./app 2>/dev/null \
-      || go build -ldflags "-s -w" -o "$TMP" ./app ;;
+      go build -tags desktop,production -ldflags "-s -w $LDX" -o "$TMP" ./app 2>/dev/null \
+      || go build -ldflags "-s -w $LDX" -o "$TMP" ./app ;;
   Linux)   # WebKitGTK 4.1 (Debian 12, Ubuntu 22.04 and newer), then 4.0, then no window
-    go build -tags desktop,production,webkit2_41 -ldflags "-s -w" -o "$TMP" ./app 2>/dev/null \
-      || go build -tags desktop,production -ldflags "-s -w" -o "$TMP" ./app 2>/dev/null \
+    go build -tags desktop,production,webkit2_41 -ldflags "-s -w $LDX" -o "$TMP" ./app 2>/dev/null \
+      || go build -tags desktop,production -ldflags "-s -w $LDX" -o "$TMP" ./app 2>/dev/null \
       || { echo "WebKitGTK not found (libwebkit2gtk-4.1-dev): building without the window" >&2;
-           go build -ldflags "-s -w" -o "$TMP" ./app; } ;;
+           go build -ldflags "-s -w $LDX" -o "$TMP" ./app; } ;;
   *)       # Windows (Git Bash): WebView2 needs no C compiler
-    go build -tags desktop,production -ldflags "-s -w -H windowsgui" -o "$TMP" ./app ;;
+    go build -tags desktop,production -ldflags "-s -w -H windowsgui $LDX" -o "$TMP" ./app ;;
 esac
 mv -f "$TMP" "$DEST/$EXE"   # a rename: hooks running right now keep the old file
 
@@ -77,7 +96,8 @@ echo "Installed to $DEST"
 # ./install.sh --app (macOS): also build the desktop app, put it into /Applications and open it. An app window that
 # is open is closed first and opened again, so the window and the server are always of the same version; the
 # sessions shown in its terminal keep running in the background.
-if [ "$1" = "--app" ]; then
+case " $* " in *" --app "*) APPX=1 ;; esac
+if [ -n "$APPX" ]; then
   if [ "$(uname)" != "Darwin" ]; then
     echo "--app installs the macOS app; on this system start the window with: $DEST/$EXE" >&2
     exit 0
@@ -87,7 +107,7 @@ if [ "$1" = "--app" ]; then
     echo "wails is not installed: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1" >&2
     exit 1
   fi
-  (cd "$HERE/app" && "$WAILS" build -clean >/dev/null)
+  (cd "$HERE/app" && "$WAILS" build -clean -ldflags "$LDX" >/dev/null)
   APP="/Applications/whatnow.app"
   pkill -f 'whatnow.*\.app/Contents/MacOS/whatnow' 2>/dev/null && sleep 1 || true
   rm -rf "$APP"
